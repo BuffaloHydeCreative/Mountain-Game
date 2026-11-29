@@ -64,10 +64,9 @@
     z-index: 10;
   }
 
-  /* Top Header: Game Title Only (Quick buttons removed) */
   .top-header {
     display: flex;
-    justify-content: flex-start;
+    justify-content: space-between;
     align-items: flex-start;
   }
 
@@ -85,6 +84,30 @@
     color: var(--accent-gold);
     text-shadow: 2px 2px 0 #000;
     line-height: 1.1;
+  }
+
+  .sound-btn {
+    pointer-events: auto;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 13px;
+    font-weight: bold;
+    background: var(--panel-bg);
+    color: var(--text-main);
+    border: 3px solid var(--panel-border);
+    box-shadow: 0 4px 0 #03060c, inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    padding: 9px 13px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+  }
+
+  .sound-btn:hover {
+    border-color: var(--active-pin);
+    color: var(--active-pin);
+  }
+
+  .sound-btn.active {
+    border-color: var(--active-pin);
+    color: var(--active-pin);
   }
 
   /* Floating Left/Right Carousel Arrows */
@@ -124,7 +147,7 @@
   #btnPrev { left: 22px; }
   #btnNext { right: 22px; }
 
-  /* Clean Bottom Plaque: ONLY (Stage No) / Mountain Name / Range & Location (Coordinates) */
+  /* Clean Bottom Plaque */
   .bottom-dock {
     display: flex;
     justify-content: center;
@@ -247,6 +270,7 @@
       <div class="title-plaque">
         <h1>MOUNTAIN GAME</h1>
       </div>
+      <button id="btnAudio" class="sound-btn" type="button">&#9834; OFF</button>
     </div>
 
     <div class="bottom-dock">
@@ -389,7 +413,277 @@ function getUnlockedIndices() {
 }
 
 // ============================================================================
-// THREE.JS 16/32-BIT FADED SNES PIXEL GLOBE SETUP (NO ALPHA CHECKERBOARD)
+// RETRO 16/32-BIT CHIPTUNE AMBIENT SNOWY MOUNTAIN SOUNDSCAPE & BUILD SFX ENGINE
+// ============================================================================
+class MountainChiptuneAudio {
+  constructor() {
+    this.ctx = null;
+    this.enabled = false;
+    this.masterGain = null;
+    this.windGain = null;
+    this.overlayGain = null;
+    this.stepTimer = null;
+    this.stepIndex = 0;
+    this.activeLocationId = 'beta';
+  }
+
+  toggle() {
+    if (!this.enabled) {
+      this.enable();
+    } else {
+      this.disable();
+    }
+    return this.enabled;
+  }
+
+  enable() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 0.24;
+      this.masterGain.connect(this.ctx.destination);
+
+      // Continuous filtered snowy mountain cap wind bed
+      const bufSize = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufSize; i++) {
+        const white = Math.random() * 2 - 1;
+        data[i] = (lastOut + 0.04 * white) / 1.04;
+        lastOut = data[i];
+        data[i] *= 2.5;
+      }
+
+      const windSrc = this.ctx.createBufferSource();
+      windSrc.buffer = noiseBuf;
+      windSrc.loop = true;
+
+      const windFilter = this.ctx.createBiquadFilter();
+      windFilter.type = 'bandpass';
+      windFilter.frequency.value = 540;
+      windFilter.Q.value = 2.6;
+
+      // Slow LFO modulating mountain wind pitch
+      const windLfo = this.ctx.createOscillator();
+      windLfo.frequency.value = 0.16;
+      const windLfoGain = this.ctx.createGain();
+      windLfoGain.gain.value = 210;
+      windLfo.connect(windLfoGain);
+      windLfoGain.connect(windFilter.frequency);
+      windLfo.start();
+
+      this.windGain = this.ctx.createGain();
+      this.windGain.gain.value = 0.22;
+
+      windSrc.connect(windFilter);
+      windFilter.connect(this.windGain);
+      this.windGain.connect(this.masterGain);
+      windSrc.start();
+
+      // Location-specific atmospheric overlay sub-bus
+      this.overlayGain = this.ctx.createGain();
+      this.overlayGain.gain.value = 0.16;
+      this.overlayGain.connect(this.masterGain);
+    }
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume();
+    }
+
+    this.enabled = true;
+    this.masterGain.gain.setTargetAtTime(0.24, this.ctx.currentTime, 0.08);
+    this.startSequencer();
+  }
+
+  disable() {
+    this.enabled = false;
+    if (this.masterGain && this.ctx) {
+      this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.06);
+    }
+    if (this.stepTimer) {
+      clearInterval(this.stepTimer);
+      this.stepTimer = null;
+    }
+  }
+
+  setLocation(locId) {
+    this.activeLocationId = locId;
+  }
+
+  playTone(freq, duration, type = 'triangle', vol = 0.12, slideToFreq = null, dest = null) {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (slideToFreq) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideToFreq), now + duration);
+    }
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(dest || this.masterGain);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  startSequencer() {
+    if (this.stepTimer) clearInterval(this.stepTimer);
+    // Ambient Snowy Mountain Cap chiptune pad & crystalline arpeggio (D Dorian / F Lydian alpine feel)
+    const baseArp = [293.66, 349.23, 440.00, 523.25, 659.25, 523.25, 440.00, 349.23];
+    const bassNotes = [146.83, 146.83, 174.61, 174.61, 130.81, 130.81, 164.81, 146.83];
+
+    this.stepTimer = setInterval(() => {
+      if (!this.enabled) return;
+      const idx = this.stepIndex % baseArp.length;
+
+      // Ambient snowy mountain cap triangle arpeggio
+      this.playTone(baseArp[idx], 0.42, 'triangle', 0.075);
+      if (idx % 2 === 0) {
+        this.playTone(bassNotes[idx], 0.72, 'sine', 0.09);
+      }
+
+      // Location-specific atmospheric soundscape overlay
+      this.triggerLocationOverlayStep(this.stepIndex);
+      this.stepIndex++;
+    }, 340);
+  }
+
+  triggerLocationOverlayStep(step) {
+    const id = this.activeLocationId;
+    if (id === 'beta') {
+      // North Pole: High glassy aurora shimmer chimes
+      if (step % 3 === 0) {
+        const auroraNotes = [1174.66, 1318.51, 1567.98, 1760.00];
+        this.playTone(auroraNotes[(step / 3) % auroraNotes.length], 0.55, 'sine', 0.055, null, this.overlayGain);
+      }
+    } else if (id === 'fuji') {
+      // Mt. Fuji: Pentatonic koto pluck & hot-spring water droplet
+      const kotoScale = [293.66, 329.63, 392.00, 440.00, 587.33];
+      if (step % 2 === 1) {
+        this.playTone(kotoScale[step % kotoScale.length], 0.36, 'square', 0.032, null, this.overlayGain);
+      }
+      if (step % 5 === 0) {
+        this.playTone(880, 0.14, 'sine', 0.045, 1320, this.overlayGain);
+      }
+    } else if (id === 'rainier') {
+      // Mount Rainier: Deep forest wooden marimba & mist echo
+      const forestNotes = [196.00, 246.94, 293.66, 369.99];
+      if (step % 2 === 0) {
+        this.playTone(forestNotes[(step / 2) % forestNotes.length], 0.25, 'triangle', 0.065, 185, this.overlayGain);
+      }
+    } else if (id === 'kosciuszko') {
+      // Mt. Kosciuszko: Low didgeridoo drone pulse & sun-warmed chirp
+      if (step % 4 === 0) {
+        this.playTone(98.00, 0.95, 'sawtooth', 0.035, 103.83, this.overlayGain);
+      }
+      if (step % 6 === 2) {
+        this.playTone(1046.5, 0.12, 'triangle', 0.04, 1396.9, this.overlayGain);
+      }
+    } else if (id === 'kilimanjaro') {
+      // Mt. Kilimanjaro: Warm kalimba thumb-piano syncopation
+      const kalimba = [329.63, 392.00, 493.88, 587.33, 659.25];
+      this.playTone(kalimba[(step * 2) % kalimba.length], 0.22, 'triangle', 0.06, null, this.overlayGain);
+    } else if (id === 'matterhorn') {
+      // The Matterhorn: Alphorn fifths & distant cowbell clink
+      if (step % 4 === 0) {
+        this.playTone(220.00, 0.85, 'sawtooth', 0.036, null, this.overlayGain);
+      }
+      if (step % 4 === 2) {
+        this.playTone(932.33, 0.18, 'square', 0.032, 880, this.overlayGain);
+      }
+    } else if (id === 'everest') {
+      // Mt. Everest: Singing-bowl harmonic overtone & howling jet-stream gust
+      if (step % 4 === 0) {
+        this.playTone(528.00, 1.1, 'sine', 0.065, null, this.overlayGain);
+        this.playTone(792.00, 0.95, 'sine', 0.035, null, this.overlayGain);
+      }
+    } else if (id === 'vinson') {
+      // Vinson Massif: Sub-zero crystalline bell arpeggio & penguin chirp
+      const polarBells = [1046.50, 1318.51, 1567.98, 2093.00];
+      if (step % 2 === 0) {
+        this.playTone(polarBells[(step / 2) % polarBells.length], 0.45, 'sine', 0.05, null, this.overlayGain);
+      }
+    }
+  }
+
+  // Subtle location-specific build-up noise (1.0s rising stepped arcade synth)
+  playBuildUp(locId) {
+    if (!this.enabled || !this.ctx) return;
+    const profiles = {
+      beta:        { base: 260, top: 620, wave: 'triangle' },
+      fuji:        { base: 293, top: 587, wave: 'sine' },
+      rainier:     { base: 196, top: 440, wave: 'triangle' },
+      kosciuszko:  { base: 220, top: 523, wave: 'square' },
+      kilimanjaro: { base: 246, top: 587, wave: 'triangle' },
+      matterhorn:  { base: 220, top: 659, wave: 'sawtooth' },
+      everest:     { base: 330, top: 880, wave: 'sine' },
+      vinson:      { base: 392, top: 987, wave: 'sine' }
+    };
+    const p = profiles[locId] || profiles.beta;
+    // 4 stepped arcade layer rises across the 1.0s build-up
+    for (let step = 0; step < 4; step++) {
+      setTimeout(() => {
+        if (!this.enabled) return;
+        const frac = step / 3;
+        const f0 = p.base + (p.top - p.base) * frac * 0.75;
+        const f1 = f0 * 1.22;
+        this.playTone(f0, 0.24, p.wave, 0.055, f1);
+      }, step * 210);
+    }
+  }
+
+  // Subtle location-specific build-down noise ("back to earth" descending arcade step)
+  playBuildDown(locId) {
+    if (!this.enabled || !this.ctx) return;
+    const profiles = {
+      beta:        { top: 520, low: 210, wave: 'triangle' },
+      fuji:        { top: 493, low: 220, wave: 'sine' },
+      rainier:     { top: 392, low: 164, wave: 'triangle' },
+      kosciuszko:  { top: 440, low: 185, wave: 'square' },
+      kilimanjaro: { top: 493, low: 196, wave: 'triangle' },
+      matterhorn:  { top: 554, low: 196, wave: 'sawtooth' },
+      everest:     { top: 659, low: 246, wave: 'sine' },
+      vinson:      { top: 784, low: 293, wave: 'sine' }
+    };
+    const p = profiles[locId] || profiles.beta;
+    this.playTone(p.top, 0.36, p.wave, 0.05, p.low);
+  }
+}
+
+const soundEngine = new MountainChiptuneAudio();
+const btnAudio = document.getElementById('btnAudio');
+
+function syncAudioButton() {
+  btnAudio.textContent = soundEngine.enabled ? '♪ ON' : '♪ OFF';
+  btnAudio.classList.toggle('active', soundEngine.enabled);
+}
+
+btnAudio.addEventListener('click', (e) => {
+  e.stopPropagation();
+  soundEngine.toggle();
+  syncAudioButton();
+});
+
+// Auto-arm ambient soundscape on first user interaction if not toggled off manually
+let autoAudioAttempted = false;
+function tryAutoStartAudio() {
+  if (!autoAudioAttempted) {
+    autoAudioAttempted = true;
+    soundEngine.enable();
+    syncAudioButton();
+  }
+}
+
+// ============================================================================
+// THREE.JS 16/32-BIT FADED SNES PIXEL GLOBE SETUP
 // ============================================================================
 const GLOBE_RADIUS = 10;
 const PIXEL_DOWNSCALE = 2.6;
@@ -449,7 +743,7 @@ function createPixelStarfield() {
 scene.add(createPixelStarfield());
 
 // ============================================================================
-// PROCEDURAL 16/32-BIT FADED SNES WORLD MAP TEXTURE (CLEAN SOLID COLORS)
+// PROCEDURAL 16/32-BIT FADED SNES WORLD MAP TEXTURE (CLEAN CONTINENTS)
 // ============================================================================
 function buildFadedSnesEarthTexture() {
   const W = 360;
@@ -559,38 +853,30 @@ function buildFadedSnesEarthTexture() {
     [136, -35], [128, -32], [115, -34]
   ], '#bd8446', '#91602c', '#d49b5b');
 
-  // Smooth regional biome tints (clean solid pixel patches without checkerboard grid artifacts)
-  const fillBiomePatch = (lonMin, lonMax, latMin, latMax, color) => {
-    const [x0, y1] = toXY(lonMin, latMin);
-    const [x1, y0] = toXY(lonMax, latMax);
-    ctx.fillStyle = color;
-    ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
-  };
+  // Sahara desert tint
+  const [sx0, sy1] = toXY(-12, 18);
+  const [sx1, sy0] = toXY(48, 29);
+  ctx.fillStyle = '#cfa963';
+  ctx.fillRect(sx0, sy0, sx1 - sx0, sy1 - sy0);
 
-  fillBiomePatch(-12, 48, 18, 29, '#cfa963');    // Sahara
-  fillBiomePatch(76, 96, 28, 35, '#dce8f2');     // Himalayas
-  fillBiomePatch(-142, -112, 44, 60, '#cfe0ed'); // Cascades / Rockies
-  fillBiomePatch(6, 13, 45, 47, '#dce8f2');      // European Alps
-  fillBiomePatch(145, 150, -37, -34, '#dce8f2'); // Australian Snowy Mountains
-
-  // Arctic Polar Ice Cap (North Pole)
+  // Subtle, smaller Arctic Polar Ice Cap (North Pole - Winter Wonderland)
   ctx.fillStyle = '#dcebf5';
-  ctx.fillRect(0, 0, W, 13);
+  ctx.fillRect(0, 0, W, 6);
   for (let x = 0; x < W; x++) {
-    const jag = Math.round((Math.sin(x * 0.25) + Math.cos(x * 0.6)) * 2);
+    const jag = Math.round((Math.sin(x * 0.25) + Math.cos(x * 0.6)) * 1.2);
     ctx.fillStyle = '#eef6fc';
-    ctx.fillRect(x, 12, 1, Math.max(1, 3 + jag));
+    ctx.fillRect(x, 5, 1, Math.max(1, 2 + jag));
     ctx.fillStyle = '#97bdd9';
-    ctx.fillRect(x, 14 + jag, 1, 2);
+    ctx.fillRect(x, 7 + jag, 1, 1);
   }
 
   // Antarctica Polar Ice Cap (South Pole)
   ctx.fillStyle = '#dcebf5';
-  ctx.fillRect(0, H - 18, W, 18);
+  ctx.fillRect(0, H - 16, W, 16);
   for (let x = 0; x < W; x++) {
-    const jag = Math.round(Math.sin(x * 0.28) * 2);
+    const jag = Math.round(Math.sin(x * 0.28) * 1.5);
     ctx.fillStyle = '#97bdd9';
-    ctx.fillRect(x, H - 20 + jag, 1, 2);
+    ctx.fillRect(x, H - 17 + jag, 1, 2);
   }
 
   const texture = new THREE.CanvasTexture(texCanvas);
@@ -638,9 +924,9 @@ const atmoMesh = new THREE.Mesh(
 globeGroup.add(atmoMesh);
 
 // ============================================================================
-// 3D MAP PIN PLACEHOLDERS & 0.3s ARCADE LAYERED MOUNTAIN + ATMOSPHERE POP-UP
+// 3D MAP PIN PLACEHOLDERS & 1.0s LAYERED MOUNTAIN + ATMOSPHERE BUILD-UP/DOWN
 // ============================================================================
-const POP_ANIM_SEC = 0.30; // Brief 0.3 second pixel arcade pop up from earth
+const POP_ANIM_SEC = 1.0; // 1.0 second animation so build-up and build-down are clearly visible
 const animatedActors = [];
 const rangeAnchors = [];
 
@@ -656,12 +942,11 @@ function snesMat(hex, emissiveHex = 0x000000, emissiveIntensity = 0) {
 }
 
 function easeOutBack(x) {
-  const c1 = 1.70158;
+  const c1 = 1.55;
   const c3 = c1 + 1;
   return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
 }
 
-// Helper: Builds staggered SNES tilegrid-ledge mountain layers that grow sequentially from ground
 function buildSnesTileLedgeLayers(parent, tiers) {
   const layerMeshes = [];
   tiers.forEach((t, idx) => {
@@ -684,7 +969,7 @@ function buildRangeDiorama(loc, index) {
   rootGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
   globeGroup.add(rootGroup);
 
-  // 1. 3D Map Pin Placeholder (Shown when NOT the focus mountain range; shrinks back when mountain pops up!)
+  // 1. 3D Map Pin Placeholder (Shown when NOT the focus mountain range)
   const pinGroup = new THREE.Group();
   rootGroup.add(pinGroup);
 
@@ -718,7 +1003,7 @@ function buildRangeDiorama(loc, index) {
   pinCap.position.set(0, 1.48, 0);
   pinGroup.add(pinCap);
 
-  // 2. Live 3D Mountain Layers, Launcher & Atmosphere Group (Pop-up from earth on focus lock!)
+  // 2. Live 3D Mountain Layers, Launcher & Atmosphere Group
   const diorama = new THREE.Group();
   rootGroup.add(diorama);
 
@@ -731,38 +1016,36 @@ function buildRangeDiorama(loc, index) {
   let mountainLayers = [];
 
   if (loc.id === 'beta') {
-    // 1. Winter Wonderland: Stepped SNES ice-shelf ledges + Cliche Yeti + Swirling Cyan Aurora
+    // 1. Winter Wonderland: Compact stepped ice-shelf ledges (much smaller snowcap burst) + Cliche Yeti + Cyan Aurora
     mountainLayers = buildSnesTileLedgeLayers(diorama, [
-      { w: 1.55, d: 1.45, h: 0.34, y: 0.17, col: 0x6ea8cc },
-      { w: 1.22, d: 1.15, h: 0.34, y: 0.51, x: -0.06, col: 0x9bd1eb },
-      { w: 0.88, d: 0.85, h: 0.34, y: 0.85, x: -0.10, col: 0xcbeafa },
-      { w: 0.56, d: 0.54, h: 0.32, y: 1.18, x: -0.12, col: 0xf2faff }
+      { w: 1.05, d: 1.00, h: 0.26, y: 0.13, col: 0x6ea8cc },
+      { w: 0.82, d: 0.78, h: 0.26, y: 0.39, x: -0.04, col: 0x9bd1eb },
+      { w: 0.58, d: 0.56, h: 0.26, y: 0.65, x: -0.07, col: 0xcbeafa },
+      { w: 0.38, d: 0.36, h: 0.24, y: 0.90, x: -0.09, col: 0xf2faff }
     ]);
 
-    launcherGroup.position.set(-0.08, 1.34, 0.05);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.38, 0.22), snesMat(0xf5fbff));
-    body.position.y = 0.22;
-    const head = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.18, 0.18), snesMat(0xd9effa));
-    head.position.y = 0.48;
-    const kickLeg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 0.10), snesMat(0xffffff));
-    kickLeg.position.set(0.09, 0.12, 0.10);
+    launcherGroup.position.set(-0.06, 1.02, 0.04);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.20), snesMat(0xf5fbff));
+    body.position.y = 0.19;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.16), snesMat(0xd9effa));
+    head.position.y = 0.42;
+    const kickLeg = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.20, 0.09), snesMat(0xffffff));
+    kickLeg.position.set(0.08, 0.10, 0.09);
     kickLeg.rotation.x = -0.8;
-    const snowball = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), snesMat(0xffffff, 0x00f2ff, 0.25));
-    snowball.position.set(0.10, 0.10, 0.26);
+    const snowball = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.15, 0.15), snesMat(0xffffff, 0x00f2ff, 0.25));
+    snowball.position.set(0.09, 0.09, 0.23);
     launcherGroup.add(body, head, kickLeg, snowball);
 
-    // Atmosphere: Swirling cyan aurora pixel ribbons
-    const auroraBlocks = [];
-    for (let i = 0; i < 10; i++) {
+    // Compact swirling cyan aurora pixel ribbons
+    for (let i = 0; i < 8; i++) {
       const ab = new THREE.Mesh(
-        new THREE.BoxGeometry(0.18, 0.07, 0.06),
+        new THREE.BoxGeometry(0.14, 0.05, 0.05),
         new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00f2ff : 0x7effdb })
       );
-      const a = (i / 10) * Math.PI * 2;
-      ab.position.set(Math.cos(a) * 0.92, 1.48 + (i % 3) * 0.18, Math.sin(a) * 0.92);
+      const a = (i / 8) * Math.PI * 2;
+      ab.position.set(Math.cos(a) * 0.66, 1.18 + (i % 3) * 0.14, Math.sin(a) * 0.66);
       ab.rotation.y = -a;
       atmosphereGroup.add(ab);
-      auroraBlocks.push(ab);
     }
 
     animatedActors.push((t) => {
@@ -793,7 +1076,6 @@ function buildRangeDiorama(loc, index) {
     mFace.position.set(0.12, 0.24, 0.16);
     launcherGroup.add(spring, mBody, mHead, mFace);
 
-    // Atmosphere: Drifting sakura petals & hot-spring steam puffs
     const petals = [];
     for (let i = 0; i < 10; i++) {
       const pt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), new THREE.MeshBasicMaterial({ color: 0xff7eb3 }));
@@ -840,7 +1122,6 @@ function buildRangeDiorama(loc, index) {
     sHead.position.y = 0.49;
     launcherGroup.add(sBody, sHead);
 
-    // Atmosphere: Evergreen pine ring & drifting Cascade mist clouds
     for (let i = 0; i < 6; i++) {
       const a = (i / 6) * Math.PI * 2;
       const tree = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.36, 0.20), snesMat(0x2ecc71));
@@ -891,7 +1172,6 @@ function buildRangeDiorama(loc, index) {
     gloveR.position.set(0.11, 0.28, 0.14);
     launcherGroup.add(rBody, rTail, rHead, earL, earR, gloveL, gloveR);
 
-    // Atmosphere: Drifting golden-ochre sun motes & gum leaves
     const sunMotes = [];
     for (let m = 0; m < 8; m++) {
       const sm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: m % 2 === 0 ? 0xf39c12 : 0x82b366 }));
@@ -911,7 +1191,7 @@ function buildRangeDiorama(loc, index) {
     });
 
   } else if (loc.id === 'kilimanjaro') {
-    // 5. Mt. Kilimanjaro: Kibo caldera tile ledges + Safari Jeep + Savanna Heat Shimmer & Acacia Trees
+    // 5. Mt. Kilimanjaro: Kibo caldera tile ledges + Safari Jeep + Savanna Acacia Trees
     mountainLayers = buildSnesTileLedgeLayers(diorama, [
       { w: 1.80, d: 1.70, h: 0.30, y: 0.15, col: 0xa65335 },
       { w: 1.46, d: 1.38, h: 0.30, y: 0.45, col: 0xbf6743 },
@@ -935,7 +1215,6 @@ function buildRangeDiorama(loc, index) {
     });
     launcherGroup.add(chassis, stripe, roof);
 
-    // Atmosphere: Flat-top savanna acacias & rising golden dust motes
     for (let a = 0; a < 4; a++) {
       const ang = (a / 4) * Math.PI * 2 + 0.4;
       const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), snesMat(0x5c3c24));
@@ -952,7 +1231,7 @@ function buildRangeDiorama(loc, index) {
     });
 
   } else if (loc.id === 'matterhorn') {
-    // 6. The Matterhorn: Crooked granite horn ledges + Alpine Yodeler & Alphorn + Expanding Gold Sound Rings
+    // 6. The Matterhorn: Crooked granite horn ledges + Alpine Yodeler & Alphorn + Gold Sound Rings
     mountainLayers = buildSnesTileLedgeLayers(diorama, [
       { w: 1.55, d: 1.45, h: 0.34, y: 0.17, col: 0x5c6673 },
       { w: 1.20, d: 1.15, h: 0.34, y: 0.51, x: -0.05, col: 0x768291 },
@@ -972,7 +1251,6 @@ function buildRangeDiorama(loc, index) {
     horn.rotation.y = 0.35;
     launcherGroup.add(yBody, yHat, horn);
 
-    // Atmosphere: Expanding gold Alphorn sound rings
     const soundRings = [];
     for (let r = 0; r < 3; r++) {
       const sr = new THREE.Mesh(
@@ -995,7 +1273,7 @@ function buildRangeDiorama(loc, index) {
     });
 
   } else if (loc.id === 'everest') {
-    // 7. Mt. Everest: Himalayan ridge ledges + Himalayan Yeti + Prayer Flags & Jet-Stream Snow Plume
+    // 7. Mt. Everest: Himalayan ridge ledges + Himalayan Yeti + Prayer Flags & Snow Plume
     mountainLayers = buildSnesTileLedgeLayers(diorama, [
       { w: 1.80, d: 1.55, h: 0.34, y: 0.17, col: 0x454e61 },
       { w: 1.44, d: 1.24, h: 0.34, y: 0.51, col: 0x626f87 },
@@ -1011,7 +1289,6 @@ function buildRangeDiorama(loc, index) {
     sphere.position.set(0.20, 0.12, 0.10);
     launcherGroup.add(hyBody, sphere);
 
-    // Atmosphere: Fluttering Tibetan prayer flags & summit jet-stream snow plume
     const flagCols = [0x3498db, 0xffffff, 0xe74c3c, 0x2ecc71, 0xf1c40f];
     const flags = [];
     for (let f = 0; f < 5; f++) {
@@ -1039,7 +1316,7 @@ function buildRangeDiorama(loc, index) {
     });
 
   } else if (loc.id === 'vinson') {
-    // 8. Vinson Massif (Bonus Antarctica): Sentinel Range polar ledges + Emperor Penguin Squad + Katabatic Ice Crystals
+    // 8. Vinson Massif (Bonus Antarctica): Sentinel Range polar ledges + Emperor Penguin Squad + Ice Crystals
     mountainLayers = buildSnesTileLedgeLayers(diorama, [
       { w: 1.85, d: 1.65, h: 0.32, y: 0.16, col: 0x4f789c },
       { w: 1.50, d: 1.35, h: 0.32, y: 0.48, col: 0x7ea9cc },
@@ -1063,7 +1340,6 @@ function buildRangeDiorama(loc, index) {
       penguins.push(pg);
     });
 
-    // Atmosphere: Swirling polar ice-crystal diamonds
     const crystals = [];
     for (let c = 0; c < 8; c++) {
       const cr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x48dbfb }));
@@ -1085,9 +1361,7 @@ function buildRangeDiorama(loc, index) {
     });
   }
 
-  // Initial load: Winter Wonderland (index 0) is ALREADY fully loaded & ready (popProgress = 1)
-  // All other ranges start as 3D Map Pin placeholders (popProgress = 0)
-  // Antarctica (index 7) starts completely hidden until unlocked!
+  // Initial load: Winter Wonderland (index 0) is ALREADY fully loaded and ready
   const isInitialFocus = index === 0;
   const isHiddenBonus = loc.isBonusAntarctica && !antarcticaUnlocked;
 
@@ -1112,7 +1386,7 @@ function buildRangeDiorama(loc, index) {
 LOCATIONS.forEach((loc, idx) => buildRangeDiorama(loc, idx));
 
 // ============================================================================
-// CAROUSEL SELECTION, 0.3s POP-UP ANIMATION & ANTARCTICA UNLOCK LOGIC
+// CAROUSEL SELECTION, 1.0s BUILD-UP/DOWN ANIMATION & ANTARCTICA UNLOCK LOGIC
 // ============================================================================
 let selectedIndex = 0;
 let targetGlobeQuat = new THREE.Quaternion();
@@ -1129,15 +1403,19 @@ function computeTargetQuaternionForLocation(loc) {
 }
 
 function selectLocation(index, instant = false) {
+  const prevIndex = selectedIndex;
   selectedIndex = index;
   const active = LOCATIONS[selectedIndex];
 
   targetGlobeQuat.copy(computeTargetQuaternionForLocation(active));
   if (instant) {
     globeGroup.quaternion.copy(targetGlobeQuat);
+  } else if (prevIndex !== selectedIndex) {
+    soundEngine.playBuildDown(LOCATIONS[prevIndex].id);
+    soundEngine.playBuildUp(active.id);
   }
+  soundEngine.setLocation(active.id);
 
-  // Trigger 0.3s pop-up for newly focused mountain range, and quick animate "back to earth" for unfocused ones
   rangeAnchors.forEach((anchor, idx) => {
     const shouldFocus = idx === selectedIndex;
     anchor.isFocused = shouldFocus;
@@ -1146,7 +1424,6 @@ function selectLocation(index, instant = false) {
     }
   });
 
-  // Update clean bottom plaque: ONLY (Stage No) / Mountain Name / Range and Location (with coordinates)
   document.documentElement.style.setProperty('--active-pin', active.colorHex);
   document.getElementById('cardStage').textContent = active.stageNo;
   document.getElementById('cardTitle').textContent = active.name;
@@ -1155,6 +1432,7 @@ function selectLocation(index, instant = false) {
 }
 
 function stepCarousel(delta) {
+  tryAutoStartAudio();
   const unlocked = getUnlockedIndices();
   const pos = unlocked.indexOf(selectedIndex);
   const nextPos = (((pos === -1 ? 0 : pos) + delta) % unlocked.length + unlocked.length) % unlocked.length;
@@ -1178,6 +1456,7 @@ function unlockBonusAntarctica(selectNow = false) {
 
 function launchSelectedLevel() {
   if (isLaunchingLevel) return;
+  tryAutoStartAudio();
   isLaunchingLevel = true;
   launchZoomProgress = 0;
 
@@ -1204,12 +1483,13 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Drag globe & click detection (including clicking Antarctica / South Pole content to unlock Vinson Massif!)
+// Drag globe & click detection (including clicking Antarctica continent to unlock Vinson Massif)
 const raycaster = new THREE.Raycaster();
 const pointerNDC = new THREE.Vector2();
 let pointerDownTime = 0;
 
 canvas.addEventListener('pointerdown', (e) => {
+  tryAutoStartAudio();
   isDraggingGlobe = true;
   dragStartX = e.clientX;
   dragStartY = e.clientY;
@@ -1239,7 +1519,7 @@ canvas.addEventListener('pointerup', (e) => {
   pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
   raycaster.setFromCamera(pointerNDC, camera);
 
-  // 1. Check if player clicked on an unlocked 3D pin or focused mountain peak
+  // 1. Check unlocked 3D pins or focused mountain peaks
   for (let i = 0; i < rangeAnchors.length; i++) {
     const anchor = rangeAnchors[i];
     if (!anchor.rootGroup.visible) continue;
@@ -1251,7 +1531,7 @@ canvas.addEventListener('pointerup', (e) => {
     }
   }
 
-  // 2. Check if player clicked on the Antarctica continent on the 3D globe to unlock Vinson Massif!
+  // 2. Check if player clicked on the Antarctica continent to unlock Vinson Massif
   const earthHits = raycaster.intersectObject(earthMesh, false);
   if (earthHits.length > 0) {
     const localHit = globeGroup.worldToLocal(earthHits[0].point.clone()).normalize();
@@ -1263,7 +1543,7 @@ canvas.addEventListener('pointerup', (e) => {
 });
 
 // ============================================================================
-// PIXELATED RENDERING & 0.3s ARCADE POP-UP / RETRACT ANIMATION LOOP
+// PIXELATED RENDERING & 1.0s ARCADE BUILD-UP / BUILD-DOWN ANIMATION LOOP
 // ============================================================================
 function handleResize() {
   const w = window.innerWidth;
@@ -1278,7 +1558,6 @@ function handleResize() {
 window.addEventListener('resize', handleResize);
 handleResize();
 
-// Initial load: Winter Wonderland already fully loaded and ready
 selectLocation(0, true);
 
 const clock = new THREE.Clock();
@@ -1291,7 +1570,7 @@ function animate() {
   const lerpSpeed = isDraggingGlobe ? 0.28 : 0.085;
   globeGroup.quaternion.slerp(targetGlobeQuat, lerpSpeed);
 
-  // Animate 0.3s pixel arcade pop-up from earth & quick animate "back to earth" when switching
+  // 1.0 second build-up and build-down animation so layer growth is clearly visible
   const popDelta = dt / POP_ANIM_SEC;
   for (let i = 0; i < rangeAnchors.length; i++) {
     const anchor = rangeAnchors[i];
@@ -1300,32 +1579,33 @@ function animate() {
     if (anchor.isFocused) {
       anchor.popProgress = Math.min(1, anchor.popProgress + popDelta);
     } else {
-      anchor.popProgress = Math.max(0, anchor.popProgress - popDelta * 1.15);
+      anchor.popProgress = Math.max(0, anchor.popProgress - popDelta);
     }
 
     const p = anchor.popProgress;
 
-    // 3D Map Pin placeholder shrinks back into earth as mountain pops up, and re-emerges when unfocused
-    const pinScale = Math.max(0.001, 1 - Math.min(1, p * 2.2));
-    anchor.pinGroup.visible = p < 0.45;
+    // 3D Map Pin placeholder shrinks back into earth during build-up, and re-emerges on build-down
+    const pinScale = Math.max(0.001, 1 - Math.min(1, p * 2.5));
+    anchor.pinGroup.visible = p < 0.40;
     anchor.pinGroup.scale.set(pinScale, pinScale, pinScale);
 
-    // Mountain layers, launcher & atmosphere grow from ground in a snappy 0.3s pixel arcade pop
+    // Mountain layers, launcher & atmosphere grow sequentially from ground across 1.0s
     anchor.diorama.visible = p > 0.001;
     if (p > 0.001) {
       const totalLayers = anchor.mountainLayers.length;
       for (let l = 0; l < totalLayers; l++) {
         const layer = anchor.mountainLayers[l];
-        const staggerStart = (l / Math.max(1, totalLayers)) * 0.32;
+        const staggerStart = (l / Math.max(1, totalLayers)) * 0.42;
         const localT = THREE.MathUtils.clamp((p - staggerStart) / (1 - staggerStart), 0, 1);
         const eased = anchor.isFocused ? easeOutBack(localT) : localT * localT;
         const sy = Math.max(0.01, eased);
-        layer.scale.set(Math.min(1.06, 0.65 + eased * 0.35), sy, Math.min(1.06, 0.65 + eased * 0.35));
+        const sxz = Math.min(1.06, 0.55 + eased * 0.45);
+        layer.scale.set(sxz, sy, sxz);
         layer.position.y = layer.userData.targetY * eased;
       }
 
-      // Launcher & Atmosphere pop in during the final phase of the 0.3s growth
-      const topT = THREE.MathUtils.clamp((p - 0.35) / 0.65, 0, 1);
+      // Launcher & Atmosphere pop in as the upper mountain layers lock into place
+      const topT = THREE.MathUtils.clamp((p - 0.45) / 0.55, 0, 1);
       const topScale = Math.max(0.001, anchor.isFocused ? easeOutBack(topT) : topT);
       anchor.launcherGroup.scale.set(topScale, topScale, topScale);
       anchor.atmosphereGroup.scale.set(topScale, topScale, topScale);
