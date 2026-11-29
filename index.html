@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MOUNTAIN GAME</title>
+<style>
+  :root {
+    --bg-space: #070b14;
+    --panel-bg: rgba(12, 18, 30, 0.90);
+    --panel-border: #4a6382;
+    --text-main: #f2f6fa;
+    --text-muted: #9eb3cc;
+    --accent-gold: #f0c050;
+    --active-pin: #00f2ff;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-space);
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #app {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  #globeCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: grab;
+  }
+
+  #globeCanvas:active {
+    cursor: grabbing;
+  }
+
+  /* Retro 16/32-Bit Faded Pixel UI Overlay */
+  .ui-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 22px;
+    z-index: 10;
+  }
+
+  /* Top Header: Game Title Only (Quick buttons removed) */
+  .top-header {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+  }
+
+  .title-plaque {
+    pointer-events: auto;
+    background: var(--panel-bg);
+    border: 3px solid var(--panel-border);
+    box-shadow: 0 4px 0 #03060c, inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    padding: 10px 16px;
+  }
+
+  .title-plaque h1 {
+    font-size: 21px;
+    letter-spacing: 2px;
+    color: var(--accent-gold);
+    text-shadow: 2px 2px 0 #000;
+    line-height: 1.1;
+  }
+
+  /* Floating Left/Right Carousel Arrows */
+  .carousel-nav {
+    position: fixed;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 15;
+    pointer-events: auto;
+    width: 54px;
+    height: 72px;
+    background: var(--panel-bg);
+    border: 3px solid var(--panel-border);
+    box-shadow: 0 5px 0 #03050a, inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+    font-size: 26px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.08s ease, border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .carousel-nav:hover {
+    background: #1c2b44;
+    border-color: var(--active-pin);
+    color: var(--active-pin);
+  }
+
+  .carousel-nav:active {
+    transform: translateY(calc(-50% + 3px));
+    box-shadow: 0 2px 0 #03050a;
+  }
+
+  #btnPrev { left: 22px; }
+  #btnNext { right: 22px; }
+
+  /* Clean Bottom Plaque: ONLY (Stage No) / Mountain Name / Range & Location (Coordinates) */
+  .bottom-dock {
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    width: 100%;
+  }
+
+  .summit-card {
+    pointer-events: auto;
+    width: min(620px, 92vw);
+    background: var(--panel-bg);
+    border: 3px solid var(--active-pin);
+    box-shadow: 0 7px 0 #03050a, inset 0 2px 0 rgba(255, 255, 255, 0.14);
+    padding: 14px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    transition: border-color 0.25s ease;
+  }
+
+  .summit-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .stage-line {
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    color: var(--active-pin);
+  }
+
+  .summit-title {
+    font-size: 21px;
+    font-weight: bold;
+    color: #ffffff;
+    text-shadow: 2px 2px 0 #000;
+  }
+
+  .summit-range {
+    font-size: 13px;
+    color: var(--accent-gold);
+    font-weight: bold;
+  }
+
+  .summit-coords {
+    font-size: 12px;
+    color: var(--text-muted);
+    letter-spacing: 0.5px;
+  }
+
+  .btn-launch {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 15px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #07101c;
+    background: var(--active-pin);
+    border: 3px solid #ffffff;
+    box-shadow: 0 4px 0 #060e1a;
+    padding: 12px 20px;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.06s ease, filter 0.12s ease;
+  }
+
+  .btn-launch:hover {
+    filter: brightness(1.1);
+  }
+
+  .btn-launch:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 #060e1a;
+  }
+
+  #zoomOverlay {
+    position: fixed;
+    inset: 0;
+    background: #050810;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 50;
+    transition: opacity 0.42s ease;
+  }
+
+  #zoomOverlay.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  @media (max-width: 760px) {
+    .carousel-nav {
+      width: 42px;
+      height: 56px;
+      font-size: 20px;
+    }
+    #btnPrev { left: 10px; }
+    #btnNext { right: 10px; }
+    .summit-card {
+      flex-direction: column;
+      align-items: stretch;
+      text-align: center;
+    }
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="globeCanvas"></canvas>
+
+  <button id="btnPrev" class="carousel-nav" type="button">&#9664;</button>
+  <button id="btnNext" class="carousel-nav" type="button">&#9654;</button>
+
+  <div class="ui-layer">
+    <div class="top-header">
+      <div class="title-plaque">
+        <h1>MOUNTAIN GAME</h1>
+      </div>
+    </div>
+
+    <div class="bottom-dock">
+      <div id="summitCard" class="summit-card">
+        <div class="summit-meta">
+          <div id="cardStage" class="stage-line">NO. 1 / LEVEL 1</div>
+          <div id="cardTitle" class="summit-title">Winter Wonderland</div>
+          <div id="cardRange" class="summit-range">Geographic North Pole</div>
+          <div id="cardCoords" class="summit-coords">90.0000° N, 0.0000° E</div>
+        </div>
+        <button id="btnLaunch" class="btn-launch" type="button">PLAY &#9654;</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="zoomOverlay"></div>
+</div>
+
+<script>
+// ============================================================================
+// COMPLETE 8-LOCATION DATA (BETA AS NO. 1 / LEVEL 1; ANTARCTICA HIDDEN UNTIL UNLOCKED)
+// ============================================================================
+const LOCATIONS = [
+  {
+    id: 'beta',
+    file: 'leveltest.html',
+    stageNo: 'NO. 1 / LEVEL 1',
+    name: 'Winter Wonderland',
+    range: 'Geographic North Pole',
+    coords: '90.0000° N, 0.0000° E',
+    lat: 90.0,
+    lon: 0.0,
+    colorHex: '#00f2ff',
+    colorNum: 0x00f2ff,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'fuji',
+    file: 'level2.html',
+    stageNo: 'NO. 2 / LEVEL 2',
+    name: 'Mt. Fuji',
+    range: 'Honshu, Japan',
+    coords: '35.3606° N, 138.7274° E',
+    lat: 35.3606,
+    lon: 138.7274,
+    colorHex: '#ff7eb3',
+    colorNum: 0xff7eb3,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'rainier',
+    file: 'level3.html',
+    stageNo: 'NO. 3 / LEVEL 3',
+    name: 'Mount Rainier',
+    range: 'Cascades, USA',
+    coords: '46.8523° N, 121.7603° W',
+    lat: 46.8523,
+    lon: -121.7603,
+    colorHex: '#2ecc71',
+    colorNum: 0x2ecc71,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'kosciuszko',
+    file: 'level4.html',
+    stageNo: 'NO. 4 / LEVEL 4',
+    name: 'Mt. Kosciuszko',
+    range: 'Snowy Mountains, Australia',
+    coords: '36.4559° S, 148.2636° E',
+    lat: -36.4559,
+    lon: 148.2636,
+    colorHex: '#f39c12',
+    colorNum: 0xf39c12,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'kilimanjaro',
+    file: 'level5.html',
+    stageNo: 'NO. 5 / LEVEL 5',
+    name: 'Mt. Kilimanjaro',
+    range: 'Eastern Rift, Tanzania',
+    coords: '3.0674° S, 37.3556° E',
+    lat: -3.0674,
+    lon: 37.3556,
+    colorHex: '#f1c40f',
+    colorNum: 0xf1c40f,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'matterhorn',
+    file: 'level6.html',
+    stageNo: 'NO. 6 / LEVEL 6',
+    name: 'The Matterhorn',
+    range: 'Pennine Alps, Swiss/Italy',
+    coords: '45.9766° N, 7.6585° E',
+    lat: 45.9766,
+    lon: 7.6585,
+    colorHex: '#e74c3c',
+    colorNum: 0xe74c3c,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'everest',
+    file: 'level7.html',
+    stageNo: 'NO. 7 / LEVEL 7',
+    name: 'Mt. Everest',
+    range: 'Himalayas, Nepal/Tibet',
+    coords: '27.9881° N, 86.9250° E',
+    lat: 27.9881,
+    lon: 86.9250,
+    colorHex: '#9b59b6',
+    colorNum: 0x9b59b6,
+    isBonusAntarctica: false
+  },
+  {
+    id: 'vinson',
+    file: 'level8.html',
+    stageNo: 'NO. 8 / LEVEL 8',
+    name: 'Vinson Massif',
+    range: 'Sentinel Range, Antarctica',
+    coords: '78.5254° S, 85.6171° W',
+    lat: -78.5254,
+    lon: -85.6171,
+    colorHex: '#48dbfb',
+    colorNum: 0x48dbfb,
+    isBonusAntarctica: true
+  }
+];
+
+let antarcticaUnlocked = false;
+
+function getUnlockedIndices() {
+  const list = [];
+  for (let i = 0; i < LOCATIONS.length; i++) {
+    if (!LOCATIONS[i].isBonusAntarctica || antarcticaUnlocked) {
+      list.push(i);
+    }
+  }
+  return list;
+}
+
+// ============================================================================
+// THREE.JS 16/32-BIT FADED SNES PIXEL GLOBE SETUP (NO ALPHA CHECKERBOARD)
+// ============================================================================
+const GLOBE_RADIUS = 10;
+const PIXEL_DOWNSCALE = 2.6;
+
+const canvas = document.getElementById('globeCanvas');
+const renderer = new THREE.WebGLRenderer({
+  canvas,
+  antialias: false,
+  alpha: false,
+  powerPreference: 'high-performance'
+});
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x070b14, 1);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x070b14);
+
+const camera = new THREE.PerspectiveCamera(39, window.innerWidth / window.innerHeight, 0.1, 250);
+const BASE_CAM_DIST = 31.5;
+camera.position.set(0, 3.6, BASE_CAM_DIST);
+
+const ambientLight = new THREE.AmbientLight(0x6c829e, 0.85);
+scene.add(ambientLight);
+
+const sunLight = new THREE.DirectionalLight(0xf7eedc, 1.18);
+sunLight.position.set(18, 22, 26);
+scene.add(sunLight);
+
+const rimLight = new THREE.DirectionalLight(0x4c78a8, 0.48);
+rimLight.position.set(-20, -14, -18);
+scene.add(rimLight);
+
+function createPixelStarfield() {
+  const starGeo = new THREE.BufferGeometry();
+  const count = 420;
+  const positions = new Float32Array(count * 3);
+  const colors = new Float32Array(count * 3);
+  const palette = [0xdde6f2, 0x9bbbd9, 0xe8d7a8, 0x728eb0];
+
+  for (let i = 0; i < count; i++) {
+    const r = 75 + Math.random() * 65;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.cos(phi);
+    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const c = new THREE.Color(palette[i % palette.length]);
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  starGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return new THREE.Points(starGeo, new THREE.PointsMaterial({ size: 0.72, vertexColors: true }));
+}
+scene.add(createPixelStarfield());
+
+// ============================================================================
+// PROCEDURAL 16/32-BIT FADED SNES WORLD MAP TEXTURE (CLEAN SOLID COLORS)
+// ============================================================================
+function buildFadedSnesEarthTexture() {
+  const W = 360;
+  const H = 180;
+  const texCanvas = document.createElement('canvas');
+  texCanvas.width = W;
+  texCanvas.height = H;
+  const ctx = texCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+
+  ctx.fillStyle = '#18375c';
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#1f4470';
+  for (let y = 0; y < H; y += 15) ctx.fillRect(0, y, W, 1);
+  for (let x = 0; x < W; x += 15) ctx.fillRect(x, 0, 1, H);
+
+  const toXY = (lon, lat) => [Math.round(lon + 180), Math.round(90 - lat)];
+
+  function drawContinent(coords, baseColor, shadeColor, highlightColor) {
+    ctx.save();
+    ctx.beginPath();
+    coords.forEach(([lon, lat], idx) => {
+      const [x, y] = toXY(lon, lat);
+      if (idx === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+    ctx.closePath();
+
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = '#2d6294';
+    ctx.stroke();
+
+    ctx.fillStyle = baseColor;
+    ctx.fill();
+
+    ctx.clip();
+    ctx.fillStyle = shadeColor;
+    ctx.fillRect(0, 0, W, H);
+
+    ctx.translate(-2, -2);
+    ctx.fillStyle = baseColor;
+    ctx.fill();
+
+    ctx.translate(-2, -2);
+    ctx.fillStyle = highlightColor;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // North America + Alaska
+  drawContinent([
+    [-168, 66], [-162, 71], [-140, 70], [-125, 72], [-95, 74], [-78, 72],
+    [-64, 60], [-54, 48], [-67, 44], [-75, 36], [-81, 25], [-85, 30],
+    [-97, 26], [-96, 19], [-84, 9], [-78, 8], [-88, 15], [-105, 20],
+    [-115, 31], [-123, 38], [-125, 49], [-138, 59], [-152, 60], [-164, 55]
+  ], '#4e8558', '#376141', '#68a170');
+
+  // Greenland
+  drawContinent([
+    [-56, 60], [-44, 60], [-20, 70], [-18, 82], [-45, 83], [-62, 76], [-54, 68]
+  ], '#cedce8', '#9eb2c4', '#e8f1f7');
+
+  // South America
+  drawContinent([
+    [-78, 10], [-62, 10], [-50, 1], [-35, -6], [-39, -18], [-48, -28],
+    [-58, -38], [-67, -54], [-74, -53], [-72, -36], [-71, -18], [-81, -5]
+  ], '#4b8255', '#345c3d', '#649e6c');
+
+  // Europe
+  drawContinent([
+    [-9, 37], [-9, 43], [-4, 48], [2, 51], [8, 54], [10, 58], [5, 61],
+    [16, 69], [28, 71], [42, 67], [55, 65], [52, 52], [40, 46], [28, 41],
+    [24, 37], [16, 38], [13, 44], [6, 43], [0, 38]
+  ], '#568c5b', '#3c6642', '#70a873');
+
+  // Africa
+  drawContinent([
+    [-17, 15], [-13, 28], [-5, 35], [10, 37], [25, 32], [34, 30],
+    [43, 12], [51, 11], [41, -2], [40, -15], [34, -26], [27, -34],
+    [18, -34], [13, -17], [11, -5], [8, 4], [-5, 5], [-16, 11]
+  ], '#bf954d', '#946f33', '#d6ad63');
+
+  // Madagascar
+  drawContinent([[44, -25], [49, -13], [50, -24]], '#538756', '#39613d', '#6ba16c');
+
+  // Asia
+  drawContinent([
+    [28, 41], [42, 43], [55, 52], [60, 68], [85, 74], [115, 73],
+    [145, 70], [175, 66], [162, 55], [142, 52], [132, 42], [122, 39],
+    [121, 25], [109, 20], [104, 2], [98, 16], [89, 22], [78, 8],
+    [72, 21], [62, 25], [48, 30], [36, 33]
+  ], '#548758', '#3b6340', '#6da370');
+
+  // Japan
+  drawContinent([
+    [130, 31], [136, 34], [141, 36], [142, 41], [139, 40], [135, 35]
+  ], '#5e9660', '#406b43', '#78b378');
+
+  // Southeast Asia
+  drawContinent([[96, 5], [105, -6], [118, -8], [116, 4], [102, 1]], '#4b8255', '#345c3d', '#649e6c');
+  drawContinent([[131, -2], [148, -6], [149, -10], [135, -8]], '#4b8255', '#345c3d', '#649e6c');
+
+  // Australia
+  drawContinent([
+    [114, -22], [130, -12], [142, -11], [153, -27], [148, -38],
+    [136, -35], [128, -32], [115, -34]
+  ], '#bd8446', '#91602c', '#d49b5b');
+
+  // Smooth regional biome tints (clean solid pixel patches without checkerboard grid artifacts)
+  const fillBiomePatch = (lonMin, lonMax, latMin, latMax, color) => {
+    const [x0, y1] = toXY(lonMin, latMin);
+    const [x1, y0] = toXY(lonMax, latMax);
+    ctx.fillStyle = color;
+    ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+  };
+
+  fillBiomePatch(-12, 48, 18, 29, '#cfa963');    // Sahara
+  fillBiomePatch(76, 96, 28, 35, '#dce8f2');     // Himalayas
+  fillBiomePatch(-142, -112, 44, 60, '#cfe0ed'); // Cascades / Rockies
+  fillBiomePatch(6, 13, 45, 47, '#dce8f2');      // European Alps
+  fillBiomePatch(145, 150, -37, -34, '#dce8f2'); // Australian Snowy Mountains
+
+  // Arctic Polar Ice Cap (North Pole)
+  ctx.fillStyle = '#dcebf5';
+  ctx.fillRect(0, 0, W, 13);
+  for (let x = 0; x < W; x++) {
+    const jag = Math.round((Math.sin(x * 0.25) + Math.cos(x * 0.6)) * 2);
+    ctx.fillStyle = '#eef6fc';
+    ctx.fillRect(x, 12, 1, Math.max(1, 3 + jag));
+    ctx.fillStyle = '#97bdd9';
+    ctx.fillRect(x, 14 + jag, 1, 2);
+  }
+
+  // Antarctica Polar Ice Cap (South Pole)
+  ctx.fillStyle = '#dcebf5';
+  ctx.fillRect(0, H - 18, W, 18);
+  for (let x = 0; x < W; x++) {
+    const jag = Math.round(Math.sin(x * 0.28) * 2);
+    ctx.fillStyle = '#97bdd9';
+    ctx.fillRect(x, H - 20 + jag, 1, 2);
+  }
+
+  const texture = new THREE.CanvasTexture(texCanvas);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// ============================================================================
+// REAL GPS (LAT, LON) -> 3D CARTESIAN ON GLOBE
+// ============================================================================
+function latLonToVector3(latDeg, lonDeg, radius = GLOBE_RADIUS) {
+  const phi = THREE.MathUtils.degToRad(90 - latDeg);
+  const theta = THREE.MathUtils.degToRad(lonDeg + 180);
+  const x = -radius * Math.sin(phi) * Math.cos(theta);
+  const y = radius * Math.cos(phi);
+  const z = radius * Math.sin(phi) * Math.sin(theta);
+  return new THREE.Vector3(x, y, z);
+}
+
+const globeGroup = new THREE.Group();
+scene.add(globeGroup);
+
+const earthMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(GLOBE_RADIUS, 64, 48),
+  new THREE.MeshStandardMaterial({
+    map: buildFadedSnesEarthTexture(),
+    roughness: 0.85,
+    metalness: 0.05,
+    flatShading: true
+  })
+);
+globeGroup.add(earthMesh);
+
+const atmoMesh = new THREE.Mesh(
+  new THREE.SphereGeometry(GLOBE_RADIUS * 1.032, 48, 36),
+  new THREE.MeshBasicMaterial({
+    color: 0x4d88c4,
+    transparent: true,
+    opacity: 0.10,
+    side: THREE.BackSide
+  })
+);
+globeGroup.add(atmoMesh);
+
+// ============================================================================
+// 3D MAP PIN PLACEHOLDERS & 0.3s ARCADE LAYERED MOUNTAIN + ATMOSPHERE POP-UP
+// ============================================================================
+const POP_ANIM_SEC = 0.30; // Brief 0.3 second pixel arcade pop up from earth
+const animatedActors = [];
+const rangeAnchors = [];
+
+function snesMat(hex, emissiveHex = 0x000000, emissiveIntensity = 0) {
+  return new THREE.MeshStandardMaterial({
+    color: hex,
+    emissive: emissiveHex,
+    emissiveIntensity,
+    roughness: 0.82,
+    metalness: 0.04,
+    flatShading: true
+  });
+}
+
+function easeOutBack(x) {
+  const c1 = 1.70158;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+// Helper: Builds staggered SNES tilegrid-ledge mountain layers that grow sequentially from ground
+function buildSnesTileLedgeLayers(parent, tiers) {
+  const layerMeshes = [];
+  tiers.forEach((t, idx) => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(t.w, t.h, t.d), snesMat(t.col));
+    mesh.position.set(t.x || 0, t.y, t.z || 0);
+    mesh.userData.targetY = t.y;
+    mesh.userData.layerIdx = idx;
+    parent.add(mesh);
+    layerMeshes.push(mesh);
+  });
+  return layerMeshes;
+}
+
+function buildRangeDiorama(loc, index) {
+  const surfacePos = latLonToVector3(loc.lat, loc.lon, GLOBE_RADIUS);
+  const normal = surfacePos.clone().normalize();
+
+  const rootGroup = new THREE.Group();
+  rootGroup.position.copy(surfacePos);
+  rootGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), normal);
+  globeGroup.add(rootGroup);
+
+  // 1. 3D Map Pin Placeholder (Shown when NOT the focus mountain range; shrinks back when mountain pops up!)
+  const pinGroup = new THREE.Group();
+  rootGroup.add(pinGroup);
+
+  const ringGeo = new THREE.RingGeometry(0.42, 0.68, 12);
+  ringGeo.rotateX(-Math.PI / 2);
+  const pinRing = new THREE.Mesh(
+    ringGeo,
+    new THREE.MeshBasicMaterial({ color: loc.colorNum, side: THREE.DoubleSide })
+  );
+  pinRing.position.y = 0.05;
+  pinGroup.add(pinRing);
+
+  const pinNeedle = new THREE.Mesh(
+    new THREE.BoxGeometry(0.10, 1.35, 0.10),
+    new THREE.MeshBasicMaterial({ color: 0xe6f0fa })
+  );
+  pinNeedle.position.set(0, 0.68, 0);
+  pinGroup.add(pinNeedle);
+
+  const pinBulb = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.46, 0.46),
+    snesMat(loc.colorNum, loc.colorNum, 0.35)
+  );
+  pinBulb.position.set(0, 1.48, 0);
+  pinGroup.add(pinBulb);
+
+  const pinCap = new THREE.Mesh(
+    new THREE.BoxGeometry(0.22, 0.22, 0.22),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  pinCap.position.set(0, 1.48, 0);
+  pinGroup.add(pinCap);
+
+  // 2. Live 3D Mountain Layers, Launcher & Atmosphere Group (Pop-up from earth on focus lock!)
+  const diorama = new THREE.Group();
+  rootGroup.add(diorama);
+
+  const atmosphereGroup = new THREE.Group();
+  diorama.add(atmosphereGroup);
+
+  const launcherGroup = new THREE.Group();
+  diorama.add(launcherGroup);
+
+  let mountainLayers = [];
+
+  if (loc.id === 'beta') {
+    // 1. Winter Wonderland: Stepped SNES ice-shelf ledges + Cliche Yeti + Swirling Cyan Aurora
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.55, d: 1.45, h: 0.34, y: 0.17, col: 0x6ea8cc },
+      { w: 1.22, d: 1.15, h: 0.34, y: 0.51, x: -0.06, col: 0x9bd1eb },
+      { w: 0.88, d: 0.85, h: 0.34, y: 0.85, x: -0.10, col: 0xcbeafa },
+      { w: 0.56, d: 0.54, h: 0.32, y: 1.18, x: -0.12, col: 0xf2faff }
+    ]);
+
+    launcherGroup.position.set(-0.08, 1.34, 0.05);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.30, 0.38, 0.22), snesMat(0xf5fbff));
+    body.position.y = 0.22;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.18, 0.18), snesMat(0xd9effa));
+    head.position.y = 0.48;
+    const kickLeg = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.22, 0.10), snesMat(0xffffff));
+    kickLeg.position.set(0.09, 0.12, 0.10);
+    kickLeg.rotation.x = -0.8;
+    const snowball = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), snesMat(0xffffff, 0x00f2ff, 0.25));
+    snowball.position.set(0.10, 0.10, 0.26);
+    launcherGroup.add(body, head, kickLeg, snowball);
+
+    // Atmosphere: Swirling cyan aurora pixel ribbons
+    const auroraBlocks = [];
+    for (let i = 0; i < 10; i++) {
+      const ab = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 0.07, 0.06),
+        new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0x00f2ff : 0x7effdb })
+      );
+      const a = (i / 10) * Math.PI * 2;
+      ab.position.set(Math.cos(a) * 0.92, 1.48 + (i % 3) * 0.18, Math.sin(a) * 0.92);
+      ab.rotation.y = -a;
+      atmosphereGroup.add(ab);
+      auroraBlocks.push(ab);
+    }
+
+    animatedActors.push((t) => {
+      kickLeg.rotation.x = -0.55 - Math.abs(Math.sin(t * 4)) * 0.55;
+      atmosphereGroup.rotation.y = t * 1.4;
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'fuji') {
+    // 2. Mt. Fuji: Stepped stratovolcano + Hot Spring Macaque + Drifting Sakura Blossoms & Steam
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.75, d: 1.75, h: 0.32, y: 0.16, col: 0x3b404d },
+      { w: 1.40, d: 1.40, h: 0.32, y: 0.48, col: 0x495061 },
+      { w: 1.06, d: 1.06, h: 0.32, y: 0.80, col: 0xdce8f2 },
+      { w: 0.76, d: 0.76, h: 0.28, y: 1.10, col: 0xf5faff }
+    ]);
+
+    launcherGroup.position.set(0, 1.25, 0);
+    const spring = new THREE.Mesh(
+      new THREE.BoxGeometry(0.46, 0.08, 0.46),
+      new THREE.MeshBasicMaterial({ color: 0x45caff })
+    );
+    const mBody = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 0.16), snesMat(0x8c7265));
+    mBody.position.set(0.12, 0.11, 0.08);
+    const mHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.14), snesMat(0xa88b7d));
+    mHead.position.set(0.12, 0.24, 0.08);
+    const mFace = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.07, 0.04), snesMat(0xff7eb3));
+    mFace.position.set(0.12, 0.24, 0.16);
+    launcherGroup.add(spring, mBody, mHead, mFace);
+
+    // Atmosphere: Drifting sakura petals & hot-spring steam puffs
+    const petals = [];
+    for (let i = 0; i < 10; i++) {
+      const pt = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.03), new THREE.MeshBasicMaterial({ color: 0xff7eb3 }));
+      pt.userData = { a: (i / 10) * Math.PI * 2, r: 0.68 + (i % 3) * 0.22, y: 0.65 + (i % 3) * 0.34 };
+      atmosphereGroup.add(pt);
+      petals.push(pt);
+    }
+    const steamPuffs = [];
+    for (let s = 0; s < 3; s++) {
+      const st = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      atmosphereGroup.add(st);
+      steamPuffs.push(st);
+    }
+
+    animatedActors.push((t) => {
+      petals.forEach((p, idx) => {
+        const ang = p.userData.a + t * 0.95;
+        p.position.set(Math.cos(ang) * p.userData.r, p.userData.y + Math.sin(t * 2 + idx) * 0.1, Math.sin(ang) * p.userData.r);
+      });
+      steamPuffs.forEach((st, idx) => {
+        const ph = (t * 0.8 + idx * 0.33) % 1;
+        st.position.set(-0.08 + Math.sin(t * 2 + idx) * 0.05, 1.35 + ph * 0.55, -0.05);
+        const sc = 1 - ph * 0.5;
+        st.scale.set(sc, sc, sc);
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'rainier') {
+    // 3. Mount Rainier: Three-peaked glaciated tile ledges + Sasquatch + Evergreen Forest & Mist Clouds
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.75, d: 1.55, h: 0.32, y: 0.16, col: 0x4f6959 },
+      { w: 1.42, d: 1.25, h: 0.32, y: 0.48, col: 0x829eb5 },
+      { w: 0.95, d: 0.90, h: 0.32, y: 0.80, x: -0.05, col: 0xd9ecfa },
+      { w: 0.56, d: 0.54, h: 0.30, y: 1.11, x: -0.05, col: 0xffffff },
+      { w: 0.44, d: 0.44, h: 0.46, y: 0.86, x: -0.46, z: 0.14, col: 0xc5e1f5 },
+      { w: 0.44, d: 0.44, h: 0.44, y: 0.85, x: 0.44, z: -0.12, col: 0xc5e1f5 }
+    ]);
+
+    launcherGroup.position.set(-0.04, 1.26, 0.08);
+    const sBody = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.40, 0.20), snesMat(0x5e3d28));
+    sBody.position.y = 0.22;
+    const sHead = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.16), snesMat(0x472d1c));
+    sHead.position.y = 0.49;
+    launcherGroup.add(sBody, sHead);
+
+    // Atmosphere: Evergreen pine ring & drifting Cascade mist clouds
+    for (let i = 0; i < 6; i++) {
+      const a = (i / 6) * Math.PI * 2;
+      const tree = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.36, 0.20), snesMat(0x2ecc71));
+      tree.position.set(Math.cos(a) * 1.05, 0.20, Math.sin(a) * 1.05);
+      atmosphereGroup.add(tree);
+    }
+    const mistClouds = [];
+    for (let c = 0; c < 4; c++) {
+      const mc = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.18), new THREE.MeshBasicMaterial({ color: 0xe6f3fa }));
+      mc.userData = { a: (c / 4) * Math.PI * 2, y: 0.95 + (c % 2) * 0.28 };
+      atmosphereGroup.add(mc);
+      mistClouds.push(mc);
+    }
+
+    animatedActors.push((t) => {
+      sBody.parent.rotation.z = Math.sin(t * 2.4) * 0.07;
+      mistClouds.forEach((mc) => {
+        const a = mc.userData.a + t * 0.45;
+        mc.position.set(Math.cos(a) * 0.95, mc.userData.y, Math.sin(a) * 0.95);
+        mc.rotation.y = -a;
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'kosciuszko') {
+    // 4. Mt. Kosciuszko: Snowy Mountains tile ledges + Red Kangaroo + Sun-warmed Eucalyptus Breeze
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.70, d: 1.55, h: 0.30, y: 0.15, col: 0x708758 },
+      { w: 1.35, d: 1.25, h: 0.30, y: 0.45, col: 0x8fa17a },
+      { w: 0.98, d: 0.92, h: 0.30, y: 0.75, col: 0xd4e2ed },
+      { w: 0.64, d: 0.60, h: 0.28, y: 1.04, col: 0xf2f8fc }
+    ]);
+
+    launcherGroup.position.set(0, 1.18, 0.04);
+    const rBody = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.32, 0.18), snesMat(0xd96b27));
+    rBody.position.y = 0.20;
+    const rTail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.28), snesMat(0xb85318));
+    rTail.position.set(0, 0.08, -0.18);
+    const rHead = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 0.16), snesMat(0xe87d38));
+    rHead.position.set(0, 0.42, 0.03);
+    const earL = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), snesMat(0xd96b27));
+    earL.position.set(-0.04, 0.53, 0.02);
+    const earR = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.12, 0.04), snesMat(0xd96b27));
+    earR.position.set(0.04, 0.53, 0.02);
+    const gloveL = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), snesMat(0xe74c3c));
+    gloveL.position.set(-0.11, 0.28, 0.14);
+    const gloveR = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.09, 0.09), snesMat(0xe74c3c));
+    gloveR.position.set(0.11, 0.28, 0.14);
+    launcherGroup.add(rBody, rTail, rHead, earL, earR, gloveL, gloveR);
+
+    // Atmosphere: Drifting golden-ochre sun motes & gum leaves
+    const sunMotes = [];
+    for (let m = 0; m < 8; m++) {
+      const sm = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.07), new THREE.MeshBasicMaterial({ color: m % 2 === 0 ? 0xf39c12 : 0x82b366 }));
+      sm.userData = { a: (m / 8) * Math.PI * 2, r: 0.78 + (m % 2) * 0.24, y: 0.55 + (m % 3) * 0.35 };
+      atmosphereGroup.add(sm);
+      sunMotes.push(sm);
+    }
+
+    animatedActors.push((t) => {
+      gloveL.position.z = 0.14 + Math.max(0, Math.sin(t * 6)) * 0.08;
+      gloveR.position.z = 0.14 + Math.max(0, Math.cos(t * 6)) * 0.08;
+      sunMotes.forEach((sm, idx) => {
+        const a = sm.userData.a + t * 1.1;
+        sm.position.set(Math.cos(a) * sm.userData.r, sm.userData.y + Math.sin(t * 3 + idx) * 0.08, Math.sin(a) * sm.userData.r);
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'kilimanjaro') {
+    // 5. Mt. Kilimanjaro: Kibo caldera tile ledges + Safari Jeep + Savanna Heat Shimmer & Acacia Trees
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.80, d: 1.70, h: 0.30, y: 0.15, col: 0xa65335 },
+      { w: 1.46, d: 1.38, h: 0.30, y: 0.45, col: 0xbf6743 },
+      { w: 1.14, d: 1.08, h: 0.28, y: 0.74, col: 0xd9865b },
+      { w: 0.92, d: 0.88, h: 0.22, y: 0.99, col: 0xf2f7fa }
+    ]);
+
+    launcherGroup.position.set(0.04, 1.10, 0.06);
+    const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.50), snesMat(0xf5f5f5));
+    chassis.position.y = 0.12;
+    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.06, 0.36), snesMat(0x222222));
+    stripe.position.y = 0.13;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.14, 0.24), snesMat(0xf1c40f));
+    roof.position.set(0, 0.25, -0.04);
+    const wheels = [];
+    [[-0.18, 0.15], [0.18, 0.15], [-0.18, -0.15], [0.18, -0.15]].forEach(([wx, wz]) => {
+      const w = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.14, 0.14), snesMat(0x1e222b));
+      w.position.set(wx, 0.07, wz);
+      launcherGroup.add(w);
+      wheels.push(w);
+    });
+    launcherGroup.add(chassis, stripe, roof);
+
+    // Atmosphere: Flat-top savanna acacias & rising golden dust motes
+    for (let a = 0; a < 4; a++) {
+      const ang = (a / 4) * Math.PI * 2 + 0.4;
+      const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.06), snesMat(0x5c3c24));
+      trunk.position.set(Math.cos(ang) * 1.08, 0.11, Math.sin(ang) * 1.08);
+      const canopy = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.06, 0.26), snesMat(0x6b8e3f));
+      canopy.position.set(Math.cos(ang) * 1.08, 0.24, Math.sin(ang) * 1.08);
+      atmosphereGroup.add(trunk, canopy);
+    }
+
+    animatedActors.push((t) => {
+      launcherGroup.position.y = 1.10 + Math.abs(Math.sin(t * 16)) * 0.02;
+      wheels.forEach((w) => { w.rotation.x = t * 10; });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'matterhorn') {
+    // 6. The Matterhorn: Crooked granite horn ledges + Alpine Yodeler & Alphorn + Expanding Gold Sound Rings
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.55, d: 1.45, h: 0.34, y: 0.17, col: 0x5c6673 },
+      { w: 1.20, d: 1.15, h: 0.34, y: 0.51, x: -0.05, col: 0x768291 },
+      { w: 0.88, d: 0.85, h: 0.34, y: 0.85, x: -0.12, col: 0xbacbd9 },
+      { w: 0.58, d: 0.56, h: 0.34, y: 1.19, x: -0.18, col: 0xf2f8fc },
+      { w: 0.34, d: 0.34, h: 0.32, y: 1.52, x: -0.24, col: 0xffffff }
+    ]);
+
+    launcherGroup.position.set(0.24, 1.02, 0.22);
+    const yBody = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.14), snesMat(0xe74c3c));
+    yBody.position.y = 0.14;
+    const yHat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.14), snesMat(0x27ae60));
+    yHat.position.y = 0.30;
+    const horn = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.62), snesMat(0xc47b35));
+    horn.position.set(0.14, 0.14, 0.24);
+    horn.rotation.x = 0.45;
+    horn.rotation.y = 0.35;
+    launcherGroup.add(yBody, yHat, horn);
+
+    // Atmosphere: Expanding gold Alphorn sound rings
+    const soundRings = [];
+    for (let r = 0; r < 3; r++) {
+      const sr = new THREE.Mesh(
+        new THREE.RingGeometry(0.11, 0.16, 8),
+        new THREE.MeshBasicMaterial({ color: 0xf1c40f, side: THREE.DoubleSide })
+      );
+      sr.position.set(0.48, 0.98, 0.62);
+      atmosphereGroup.add(sr);
+      soundRings.push(sr);
+    }
+
+    animatedActors.push((t) => {
+      soundRings.forEach((sr, idx) => {
+        const phase = (t * 0.95 + idx * 0.33) % 1;
+        const sc = 0.5 + phase * 1.9;
+        sr.scale.set(sc, sc, sc);
+        sr.visible = phase < 0.92;
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'everest') {
+    // 7. Mt. Everest: Himalayan ridge ledges + Himalayan Yeti + Prayer Flags & Jet-Stream Snow Plume
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.80, d: 1.55, h: 0.34, y: 0.17, col: 0x454e61 },
+      { w: 1.44, d: 1.24, h: 0.34, y: 0.51, col: 0x626f87 },
+      { w: 1.06, d: 0.92, h: 0.34, y: 0.85, col: 0xc2d5e6 },
+      { w: 0.72, d: 0.64, h: 0.34, y: 1.19, col: 0xebf4fa },
+      { w: 0.42, d: 0.38, h: 0.32, y: 1.52, col: 0xffffff }
+    ]);
+
+    launcherGroup.position.set(0.16, 1.36, 0.18);
+    const hyBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.18), snesMat(0xdbe9f6));
+    hyBody.position.y = 0.18;
+    const sphere = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.18, 0.18), snesMat(0x54d2ff, 0x00a8ff, 0.45));
+    sphere.position.set(0.20, 0.12, 0.10);
+    launcherGroup.add(hyBody, sphere);
+
+    // Atmosphere: Fluttering Tibetan prayer flags & summit jet-stream snow plume
+    const flagCols = [0x3498db, 0xffffff, 0xe74c3c, 0x2ecc71, 0xf1c40f];
+    const flags = [];
+    for (let f = 0; f < 5; f++) {
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.03), new THREE.MeshBasicMaterial({ color: flagCols[f] }));
+      fl.position.set(-0.42 + f * 0.21, 1.44, 0.32);
+      atmosphereGroup.add(fl);
+      flags.push(fl);
+    }
+    const snowPlumes = [];
+    for (let p = 0; p < 5; p++) {
+      const sp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      atmosphereGroup.add(sp);
+      snowPlumes.push(sp);
+    }
+
+    animatedActors.push((t) => {
+      flags.forEach((fl, i) => { fl.rotation.x = Math.sin(t * 7 + i) * 0.4; });
+      snowPlumes.forEach((sp, i) => {
+        const ph = (t * 1.4 + i * 0.2) % 1;
+        sp.position.set(0.12 + ph * 0.95, 1.66 + Math.sin(ph * 4 + i) * 0.06, -0.05);
+        const sc = 1 - ph * 0.65;
+        sp.scale.set(sc, sc, sc);
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+
+  } else if (loc.id === 'vinson') {
+    // 8. Vinson Massif (Bonus Antarctica): Sentinel Range polar ledges + Emperor Penguin Squad + Katabatic Ice Crystals
+    mountainLayers = buildSnesTileLedgeLayers(diorama, [
+      { w: 1.85, d: 1.65, h: 0.32, y: 0.16, col: 0x4f789c },
+      { w: 1.50, d: 1.35, h: 0.32, y: 0.48, col: 0x7ea9cc },
+      { w: 1.18, d: 1.05, h: 0.32, y: 0.80, col: 0xbcdcf2 },
+      { w: 0.90, d: 0.80, h: 0.28, y: 1.10, col: 0xf0f8ff }
+    ]);
+
+    launcherGroup.position.set(0, 1.24, 0.12);
+    const penguins = [];
+    [-0.24, 0, 0.24].forEach((pxOffset) => {
+      const pg = new THREE.Group();
+      pg.position.set(pxOffset, 0, 0);
+      const pBack = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.26, 0.12), snesMat(0x1b2432));
+      pBack.position.y = 0.14;
+      const pBelly = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.20, 0.04), snesMat(0xffffff));
+      pBelly.position.set(0, 0.13, 0.06);
+      const pBeak = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.04, 0.06), snesMat(0xf39c12));
+      pBeak.position.set(0, 0.23, 0.08);
+      pg.add(pBack, pBelly, pBeak);
+      launcherGroup.add(pg);
+      penguins.push(pg);
+    });
+
+    // Atmosphere: Swirling polar ice-crystal diamonds
+    const crystals = [];
+    for (let c = 0; c < 8; c++) {
+      const cr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.08), new THREE.MeshBasicMaterial({ color: 0x48dbfb }));
+      cr.userData = { a: (c / 8) * Math.PI * 2, y: 1.35 + (c % 3) * 0.16 };
+      atmosphereGroup.add(cr);
+      crystals.push(cr);
+    }
+
+    animatedActors.push((t) => {
+      penguins.forEach((pg, i) => {
+        pg.rotation.z = Math.sin(t * 5 + i * 0.8) * 0.16;
+      });
+      crystals.forEach((cr) => {
+        const a = cr.userData.a + t * 1.6;
+        cr.position.set(Math.cos(a) * 0.88, cr.userData.y, Math.sin(a) * 0.88);
+        cr.rotation.y = t * 3;
+      });
+      pinBulb.rotation.y = t * 2.2;
+    });
+  }
+
+  // Initial load: Winter Wonderland (index 0) is ALREADY fully loaded & ready (popProgress = 1)
+  // All other ranges start as 3D Map Pin placeholders (popProgress = 0)
+  // Antarctica (index 7) starts completely hidden until unlocked!
+  const isInitialFocus = index === 0;
+  const isHiddenBonus = loc.isBonusAntarctica && !antarcticaUnlocked;
+
+  rootGroup.visible = !isHiddenBonus;
+  pinGroup.visible = !isInitialFocus;
+  diorama.visible = isInitialFocus;
+
+  rangeAnchors.push({
+    data: loc,
+    rootGroup,
+    pinGroup,
+    pinRing,
+    diorama,
+    mountainLayers,
+    launcherGroup,
+    atmosphereGroup,
+    isFocused: isInitialFocus,
+    popProgress: isInitialFocus ? 1.0 : 0.0
+  });
+}
+
+LOCATIONS.forEach((loc, idx) => buildRangeDiorama(loc, idx));
+
+// ============================================================================
+// CAROUSEL SELECTION, 0.3s POP-UP ANIMATION & ANTARCTICA UNLOCK LOGIC
+// ============================================================================
+let selectedIndex = 0;
+let targetGlobeQuat = new THREE.Quaternion();
+let isDraggingGlobe = false;
+let dragStartX = 0;
+let dragStartY = 0;
+let isLaunchingLevel = false;
+let launchZoomProgress = 0;
+
+function computeTargetQuaternionForLocation(loc) {
+  const pointDir = latLonToVector3(loc.lat, loc.lon, 1).normalize();
+  const focusDir = new THREE.Vector3(0, 0.14, 0.99).normalize();
+  return new THREE.Quaternion().setFromUnitVectors(pointDir, focusDir);
+}
+
+function selectLocation(index, instant = false) {
+  selectedIndex = index;
+  const active = LOCATIONS[selectedIndex];
+
+  targetGlobeQuat.copy(computeTargetQuaternionForLocation(active));
+  if (instant) {
+    globeGroup.quaternion.copy(targetGlobeQuat);
+  }
+
+  // Trigger 0.3s pop-up for newly focused mountain range, and quick animate "back to earth" for unfocused ones
+  rangeAnchors.forEach((anchor, idx) => {
+    const shouldFocus = idx === selectedIndex;
+    anchor.isFocused = shouldFocus;
+    if (instant) {
+      anchor.popProgress = shouldFocus ? 1.0 : 0.0;
+    }
+  });
+
+  // Update clean bottom plaque: ONLY (Stage No) / Mountain Name / Range and Location (with coordinates)
+  document.documentElement.style.setProperty('--active-pin', active.colorHex);
+  document.getElementById('cardStage').textContent = active.stageNo;
+  document.getElementById('cardTitle').textContent = active.name;
+  document.getElementById('cardRange').textContent = active.range;
+  document.getElementById('cardCoords').textContent = active.coords;
+}
+
+function stepCarousel(delta) {
+  const unlocked = getUnlockedIndices();
+  const pos = unlocked.indexOf(selectedIndex);
+  const nextPos = (((pos === -1 ? 0 : pos) + delta) % unlocked.length + unlocked.length) % unlocked.length;
+  selectLocation(unlocked[nextPos], false);
+}
+
+function unlockBonusAntarctica(selectNow = false) {
+  if (!antarcticaUnlocked) {
+    antarcticaUnlocked = true;
+    const vinsonAnchor = rangeAnchors[LOCATIONS.length - 1];
+    if (vinsonAnchor) {
+      vinsonAnchor.rootGroup.visible = true;
+      vinsonAnchor.pinGroup.visible = true;
+      vinsonAnchor.popProgress = 0.0;
+    }
+  }
+  if (selectNow) {
+    selectLocation(LOCATIONS.length - 1, false);
+  }
+}
+
+function launchSelectedLevel() {
+  if (isLaunchingLevel) return;
+  isLaunchingLevel = true;
+  launchZoomProgress = 0;
+
+  const active = LOCATIONS[selectedIndex];
+  const overlay = document.getElementById('zoomOverlay');
+
+  setTimeout(() => overlay.classList.add('active'), 360);
+  setTimeout(() => {
+    window.location.href = active.file;
+  }, 880);
+}
+
+document.getElementById('btnPrev').addEventListener('click', () => stepCarousel(-1));
+document.getElementById('btnNext').addEventListener('click', () => stepCarousel(1));
+document.getElementById('btnLaunch').addEventListener('click', launchSelectedLevel);
+
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+    stepCarousel(-1);
+  } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+    stepCarousel(1);
+  } else if (e.key === 'Enter' || e.key === ' ') {
+    launchSelectedLevel();
+  }
+});
+
+// Drag globe & click detection (including clicking Antarctica / South Pole content to unlock Vinson Massif!)
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let pointerDownTime = 0;
+
+canvas.addEventListener('pointerdown', (e) => {
+  isDraggingGlobe = true;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  pointerDownTime = performance.now();
+});
+
+canvas.addEventListener('pointermove', (e) => {
+  if (!isDraggingGlobe || isLaunchingLevel) return;
+  const dx = e.clientX - dragStartX;
+  const dy = e.clientY - dragStartY;
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+
+  const rotY = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), dx * 0.0065);
+  const rotX = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), dy * 0.0065);
+  targetGlobeQuat.premultiply(rotY).premultiply(rotX);
+});
+
+canvas.addEventListener('pointerup', (e) => {
+  const wasQuickTap = performance.now() - pointerDownTime < 220;
+  isDraggingGlobe = false;
+
+  if (!wasQuickTap) return;
+
+  const rect = canvas.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+
+  // 1. Check if player clicked on an unlocked 3D pin or focused mountain peak
+  for (let i = 0; i < rangeAnchors.length; i++) {
+    const anchor = rangeAnchors[i];
+    if (!anchor.rootGroup.visible) continue;
+    const hits = raycaster.intersectObjects(anchor.rootGroup.children, true);
+    if (hits.length > 0) {
+      if (i === selectedIndex) launchSelectedLevel();
+      else selectLocation(i, false);
+      return;
+    }
+  }
+
+  // 2. Check if player clicked on the Antarctica continent on the 3D globe to unlock Vinson Massif!
+  const earthHits = raycaster.intersectObject(earthMesh, false);
+  if (earthHits.length > 0) {
+    const localHit = globeGroup.worldToLocal(earthHits[0].point.clone()).normalize();
+    const hitLat = 90 - THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(localHit.y, -1, 1)));
+    if (hitLat <= -60) {
+      unlockBonusAntarctica(true);
+    }
+  }
+});
+
+// ============================================================================
+// PIXELATED RENDERING & 0.3s ARCADE POP-UP / RETRACT ANIMATION LOOP
+// ============================================================================
+function handleResize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+
+  const rw = Math.max(240, Math.floor(w / PIXEL_DOWNSCALE));
+  const rh = Math.max(160, Math.floor(h / PIXEL_DOWNSCALE));
+  renderer.setSize(rw, rh, false);
+}
+window.addEventListener('resize', handleResize);
+handleResize();
+
+// Initial load: Winter Wonderland already fully loaded and ready
+selectLocation(0, true);
+
+const clock = new THREE.Clock();
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, clock.getDelta());
+  const elapsed = clock.getElapsedTime();
+
+  const lerpSpeed = isDraggingGlobe ? 0.28 : 0.085;
+  globeGroup.quaternion.slerp(targetGlobeQuat, lerpSpeed);
+
+  // Animate 0.3s pixel arcade pop-up from earth & quick animate "back to earth" when switching
+  const popDelta = dt / POP_ANIM_SEC;
+  for (let i = 0; i < rangeAnchors.length; i++) {
+    const anchor = rangeAnchors[i];
+    if (!anchor.rootGroup.visible) continue;
+
+    if (anchor.isFocused) {
+      anchor.popProgress = Math.min(1, anchor.popProgress + popDelta);
+    } else {
+      anchor.popProgress = Math.max(0, anchor.popProgress - popDelta * 1.15);
+    }
+
+    const p = anchor.popProgress;
+
+    // 3D Map Pin placeholder shrinks back into earth as mountain pops up, and re-emerges when unfocused
+    const pinScale = Math.max(0.001, 1 - Math.min(1, p * 2.2));
+    anchor.pinGroup.visible = p < 0.45;
+    anchor.pinGroup.scale.set(pinScale, pinScale, pinScale);
+
+    // Mountain layers, launcher & atmosphere grow from ground in a snappy 0.3s pixel arcade pop
+    anchor.diorama.visible = p > 0.001;
+    if (p > 0.001) {
+      const totalLayers = anchor.mountainLayers.length;
+      for (let l = 0; l < totalLayers; l++) {
+        const layer = anchor.mountainLayers[l];
+        const staggerStart = (l / Math.max(1, totalLayers)) * 0.32;
+        const localT = THREE.MathUtils.clamp((p - staggerStart) / (1 - staggerStart), 0, 1);
+        const eased = anchor.isFocused ? easeOutBack(localT) : localT * localT;
+        const sy = Math.max(0.01, eased);
+        layer.scale.set(Math.min(1.06, 0.65 + eased * 0.35), sy, Math.min(1.06, 0.65 + eased * 0.35));
+        layer.position.y = layer.userData.targetY * eased;
+      }
+
+      // Launcher & Atmosphere pop in during the final phase of the 0.3s growth
+      const topT = THREE.MathUtils.clamp((p - 0.35) / 0.65, 0, 1);
+      const topScale = Math.max(0.001, anchor.isFocused ? easeOutBack(topT) : topT);
+      anchor.launcherGroup.scale.set(topScale, topScale, topScale);
+      anchor.atmosphereGroup.scale.set(topScale, topScale, topScale);
+    }
+  }
+
+  for (let i = 0; i < animatedActors.length; i++) {
+    animatedActors[i](elapsed);
+  }
+
+  if (isLaunchingLevel) {
+    launchZoomProgress = Math.min(1, launchZoomProgress + dt * 1.45);
+    const ease = launchZoomProgress * launchZoomProgress;
+    camera.position.z = THREE.MathUtils.lerp(BASE_CAM_DIST, GLOBE_RADIUS + 1.8, ease);
+    camera.position.y = THREE.MathUtils.lerp(3.6, 1.4, ease);
+  } else {
+    camera.position.z = BASE_CAM_DIST;
+    camera.position.y = 3.6 + Math.sin(elapsed * 1.2) * 0.22;
+  }
+  camera.lookAt(0, 0.5, 0);
+
+  renderer.render(scene, camera);
+}
+
+animate();
+</script>
+</body>
+</html>
