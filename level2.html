@@ -1,1 +1,3272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>MT. FUJI: VOLCANIC CRATER — Level 1 (level1.html)</title>
+<style>
+  :root {
+    --bg-void: #12081c;
+    --hud-bg: rgba(24, 14, 34, 0.92);
+    --hud-sub-bg: rgba(19, 11, 28, 0.90);
+    --hud-border: #d97398;
+    --hud-sub-border: #8c4a6b;
+    --hud-hi: #ffb3d1;
+    --hud-purple: #e09eff;
+    --text-main: #fff5f8;
+    --text-dim: #cfa6b6;
+    --gold: #ffd166;
+    --mint: #6ef2c4;
+    --coral: #ff7b7b;
+  }
 
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .top-hud-wrapper {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 15;
+    transition: opacity 0.25s ease;
+  }
+
+  .top-hud-wrapper.cutscene-hide {
+    opacity: 0;
+  }
+
+  .top-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  .top-control-cluster {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .pixel-icon-btn {
+    background: var(--hud-bg);
+    border: 2px solid #d97398;
+    box-shadow: 0 2px 0 #09040e, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: border-color 0.12s ease, transform 0.06s ease;
+  }
+
+  .pixel-icon-btn:hover {
+    border-color: var(--hud-hi);
+    background: #331c42;
+  }
+
+  .pixel-icon-btn:active {
+    transform: translateY(1px);
+  }
+
+  .pixel-circle-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+
+  .pixel-rect-toggle {
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 3px;
+    gap: 5px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--hud-hi);
+  }
+
+  .pixel-rect-toggle.wide-on {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: #33202e;
+  }
+
+  .toggle-track {
+    width: 20px;
+    height: 10px;
+    background: #14081c;
+    border: 1px solid #995476;
+    position: relative;
+    display: inline-block;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 7px;
+    height: 6px;
+    background: var(--hud-hi);
+    transition: left 0.12s ease, background 0.12s ease;
+  }
+
+  .pixel-rect-toggle.wide-on .toggle-thumb {
+    left: 10px;
+    background: var(--gold);
+  }
+
+  .hud-stats {
+    pointer-events: auto;
+    background: var(--hud-bg);
+    border: 2px solid var(--hud-border);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    padding: 5px 11px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .checklist-trigger {
+    cursor: pointer;
+    background: #2b1738;
+    border: 1px solid #d97398;
+    padding: 2px 7px;
+    border-radius: 3px;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .checklist-trigger:hover {
+    border-color: var(--gold);
+    background: #3f2152;
+  }
+
+  .checklist-trigger.complete {
+    border-color: var(--mint);
+    background: #14362e;
+  }
+
+  .checklist-popover {
+    position: fixed;
+    top: 46px;
+    right: 10px;
+    width: 324px;
+    background: rgba(20, 11, 29, 0.96);
+    border: 2px solid var(--gold);
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.85), inset 0 0 0 2px #592e4b;
+    padding: 10px 12px;
+    z-index: 30;
+    display: none;
+    pointer-events: auto;
+  }
+
+  .checklist-popover.open {
+    display: block;
+  }
+
+  .chk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed #8f4e6d;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+  }
+
+  .chk-close {
+    background: #3b1e4a;
+    border: 1px solid #d97398;
+    color: #fff;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: bold;
+    padding: 1px 5px;
+    cursor: pointer;
+  }
+
+  .chk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .chk-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .chk-item.done {
+    color: var(--mint);
+  }
+
+  .chk-box {
+    display: inline-block;
+    min-width: 18px;
+    font-weight: bold;
+    color: var(--gold);
+  }
+
+  .chk-item.done .chk-box {
+    color: var(--mint);
+  }
+
+  .chk-complete-banner {
+    margin-top: 7px;
+    padding-top: 5px;
+    border-top: 1px solid #2b594d;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--mint);
+    text-align: center;
+    display: none;
+  }
+
+  .chk-complete-banner.visible {
+    display: block;
+  }
+
+  .sub-hud-bar {
+    pointer-events: auto;
+    background: var(--hud-sub-bg);
+    border: 2px solid var(--hud-sub-border);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .sub-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding-right: 14px;
+    border-right: 1px solid #593048;
+  }
+
+  .sub-group:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .sub-tag-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding-top: 1px;
+  }
+
+  .sub-tag {
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+  }
+
+  .metric-lbl {
+    font-size: 8px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .metric-val {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--hud-hi);
+  }
+
+  .metric-val.sm {
+    font-size: 11px;
+  }
+
+  .metric-val.gold {
+    color: var(--gold);
+  }
+
+  .metric-val.purple {
+    color: var(--hud-purple);
+  }
+
+  .metric-val.mint {
+    color: var(--mint);
+  }
+
+  .metric-val.coral {
+    color: var(--coral);
+  }
+
+  .pip-canvas {
+    display: none;
+    margin-top: 4px;
+    width: 64px;
+    height: 48px;
+    background: #140a1f;
+    border: 1px solid #b55d83;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 179, 209, 0.16);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    transition: border-color 0.12s ease, transform 0.08s ease;
+  }
+
+  .pip-canvas:hover {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .pip-canvas.active-main-swap {
+    border-color: var(--gold);
+    box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
+  }
+
+  .sub-hud-bar.pip-active .pip-canvas {
+    display: block;
+  }
+
+  .bottom-kick-dock {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 16;
+    pointer-events: none;
+    transition: opacity 0.20s ease, transform 0.20s ease;
+  }
+
+  .bottom-kick-dock.hidden {
+    opacity: 0;
+    transform: translateY(130%);
+  }
+
+  .smw-item-frame {
+    pointer-events: auto;
+    position: relative;
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    background: #14081c;
+    border: 3px solid #f7d560;
+    border-radius: 6px;
+    box-shadow:
+      0 4px 0 #08030d,
+      inset 0 0 0 2px #6e3656,
+      inset 0 0 10px rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .smw-item-frame::before,
+  .smw-item-frame::after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: #fff3b0;
+  }
+
+  .smw-item-frame::before {
+    top: 2px;
+    left: 2px;
+  }
+
+  .smw-item-frame::after {
+    bottom: 2px;
+    right: 2px;
+  }
+
+  canvas#itemBoxCanvas {
+    display: block;
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .bottom-power-shell {
+    flex: 1;
+    background: var(--hud-bg);
+    border: 2px solid #ff8ab8;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    padding: 4px;
+  }
+
+  .power-bar-outer {
+    position: relative;
+    width: 100%;
+    height: 22px;
+    background: #14081c;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .pixel-pip {
+    flex: 1;
+    height: 100%;
+    background: #241230;
+    border-top: 2px solid #381d4a;
+    border-bottom: 2px solid #12081a;
+  }
+
+  /* Sakura Pink -> Coral -> Gold -> Imperial Violet Power Pips */
+  .pixel-pip.lit-sakura-1 {
+    background: #ff9ec4;
+    border-top-color: #ffe3ee;
+    border-bottom-color: #a64b70;
+  }
+
+  .pixel-pip.lit-sakura-2 {
+    background: #ff5c93;
+    border-top-color: #ffb3cd;
+    border-bottom-color: #9e244f;
+  }
+
+  .pixel-pip.lit-gold-1 {
+    background: #ff9e44;
+    border-top-color: #ffd7a8;
+    border-bottom-color: #9e4f11;
+  }
+
+  .pixel-pip.lit-max {
+    background: #ffd166;
+    border-top-color: #fff6cc;
+    border-bottom-color: #9c7214;
+    box-shadow: 0 0 5px rgba(255, 209, 102, 0.6);
+  }
+
+  .lock-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 6px #ffd166;
+    opacity: 0;
+    z-index: 3;
+  }
+
+  .lock-marker.active {
+    opacity: 1;
+  }
+
+  .menu-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(10, 4, 16, 0.75);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    pointer-events: auto;
+  }
+
+  .menu-modal-backdrop.open {
+    display: flex;
+  }
+
+  .snes-dialog-box {
+    background: #1a0e24;
+    border: 3px solid #ff9ec4;
+    box-shadow:
+      0 6px 0 #08030d,
+      inset 0 0 0 3px #592e4b;
+    padding: 18px 26px;
+    min-width: 320px;
+    text-align: center;
+  }
+
+  .dialog-level-tag {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .dialog-prompt {
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--text-main);
+    margin-bottom: 16px;
+  }
+
+  .dialog-options {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .dialog-choice {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--text-dim);
+    background: #281636;
+    border: 2px solid #8c4a6b;
+    padding: 6px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dialog-choice.selected {
+    color: #ffffff;
+    background: #472459;
+    border-color: var(--gold);
+    box-shadow: 0 2px 0 #08030d;
+  }
+
+  .dialog-cursor {
+    display: inline-block;
+    width: 8px;
+    color: var(--gold);
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+</head>
+<body>
+<div id="viewport">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Right-Aligned HUD Wrapper with Controls Locked Just Left of Top Bar -->
+  <div id="topHud" class="top-hud-wrapper cutscene-hide">
+    <div class="top-bar-row">
+      <div id="topLeftControls" class="top-control-cluster">
+        <button id="btnMenu" class="pixel-icon-btn pixel-circle-btn" type="button" title="Mountain Selection Menu">
+          <canvas id="iconMenuCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+
+        <button id="btnReset" class="pixel-icon-btn pixel-circle-btn" type="button" title="Reset Run [R]">
+          <canvas id="iconResetCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+
+        <button id="btnViewToggle" class="pixel-icon-btn pixel-rect-toggle" type="button" title="Toggle Wide / Locked View [V]">
+          <span id="viewToggleLabel">LOCK</span>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </button>
+
+        <button id="btnAudioToggle" class="pixel-icon-btn pixel-circle-btn" type="button" title="Toggle Chiptune SFX [M]">
+          <canvas id="iconAudioCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+      </div>
+
+      <div class="hud-stats">
+        <div class="metric">
+          <span class="metric-lbl">COURSE RADAR</span>
+          <span id="hudRadarPct" class="metric-val gold">0%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">MAIN CAM</span>
+          <span id="hudViewMode" class="metric-val">MT. FUJI</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">OBJECT</span>
+          <span id="hudObjectType" class="metric-val gold">GIANT ACORN</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">POWER</span>
+          <span id="hudPowerPct" class="metric-val">0%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">ANGLE</span>
+          <span id="hudAngle" class="metric-val">22°</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SPEED</span>
+          <span id="hudSpeed" class="metric-val">0.0 mph</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SLOPE DIST</span>
+          <span id="hudDist" class="metric-val gold">0 m</span>
+        </div>
+        <div id="btnChecklist" class="metric checklist-trigger" title="Toggle Mt. Fuji Checklist [C]">
+          <span class="metric-lbl">GOALS</span>
+          <span id="hudChecklistCount" class="metric-val gold">0/3</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="subHudBar" class="sub-hud-bar">
+      <!-- Group 1: BRONZE GONG & TORII GATE -->
+      <div class="sub-group">
+        <div class="sub-tag-col">
+          <span class="sub-tag">SHRINE</span>
+          <canvas id="pipMountainView" class="pip-canvas" width="64" height="48" title="Click to swap Mt. Fuji View to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">TORII</span>
+          <span id="hudToriiStatus" class="metric-val sm">CLEAR</span>
+          <canvas id="pipTorii" class="pip-canvas" width="64" height="48" title="Click to swap Torii Gate to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">GONG</span>
+          <span id="hudGongStatus" class="metric-val sm gold">SILENT</span>
+          <canvas id="pipGong" class="pip-canvas" width="64" height="48" title="Click to swap Bronze Gong to Main Screen"></canvas>
+        </div>
+      </div>
+
+      <!-- Group 2: ZEN MONK & OBJECTS -->
+      <div class="sub-group">
+        <div class="sub-tag-col">
+          <span class="sub-tag">MONK &amp; ITEM</span>
+          <canvas id="pipKickedItem" class="pip-canvas" width="64" height="48" title="Click to swap Acorn/Koi to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">ZEN MONK</span>
+          <span id="hudMonkState" class="metric-val sm purple">MEDITATE</span>
+          <canvas id="pipMonk" class="pip-canvas" width="64" height="48" title="Click to swap Zen Monk to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">KASA HAT</span>
+          <span id="hudKasaState" class="metric-val sm">ON HEAD</span>
+          <canvas id="pipKasa" class="pip-canvas" width="64" height="48" title="Click to swap Kasa Hat to Main Screen"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mt. Fuji Level Checklist Pop-up Box -->
+  <div id="checklistPopover" class="checklist-popover">
+    <div class="chk-header">
+      <span>MT. FUJI (LEVEL 1) CHECKLIST</span>
+      <button id="btnCloseChecklist" class="chk-close" type="button">X</button>
+    </div>
+    <div id="chkGoal1" class="chk-item">
+      <span id="chkBox1" class="chk-box">[ ]</span>
+      <span>Thread the Torii Gate &amp; ring the Hanging Bronze Gong</span>
+    </div>
+    <div id="chkGoal2" class="chk-item">
+      <span id="chkBox2" class="chk-box">[ ]</span>
+      <span id="chkText2">Disrupt Sakura blossoms (0/11 trees)</span>
+    </div>
+    <div id="chkGoal3" class="chk-item">
+      <span id="chkBox3" class="chk-box">[ ]</span>
+      <span>Startle the Meditating Zen Monk with a direct or gong shockwave</span>
+    </div>
+    <div id="chkAllDoneBanner" class="chk-complete-banner">
+      ★ MT. FUJI SHRINE COMPLETE! ★
+    </div>
+  </div>
+
+  <div id="bottomKickDock" class="bottom-kick-dock hidden">
+    <div class="smw-item-frame">
+      <canvas id="itemBoxCanvas" width="48" height="48"></canvas>
+    </div>
+    <div class="bottom-power-shell">
+      <div id="powerTrack" class="power-bar-outer">
+        <div id="lockMarker" class="lock-marker" style="left: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="menuModal" class="menu-modal-backdrop">
+    <div class="snes-dialog-box">
+      <div class="dialog-level-tag">1. MT. FUJI • HONSHU, JAPAN (35.3606° N, 138.7274° E)</div>
+      <div class="dialog-prompt">Return to Mountain Selection?</div>
+      <div class="dialog-options">
+        <button id="choiceYes" class="dialog-choice" type="button">
+          <span id="cursorYes" class="dialog-cursor">&nbsp;</span>YES
+        </button>
+        <button id="choiceNo" class="dialog-choice selected" type="button">
+          <span id="cursorNo" class="dialog-cursor">▶</span>NO
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Ensure Matter.js is loaded (with automatic jsDelivr fallback if cdnjs is slow/unavailable)
+(function bootWithMatter(startFn) {
+  if (typeof window.Matter !== 'undefined') {
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', startFn);
+    } else {
+      startFn();
+    }
+    return;
+  }
+  const fallback = document.createElement('script');
+  fallback.src = 'https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js';
+  fallback.onload = startFn;
+  document.head.appendChild(fallback);
+})(function initGame() {
+// ============================================================================
+// MT. FUJI (LEVEL 1) PHYSICS, HOT SPRING MACAQUE, ACORN/KOI & TORII CONSTANTS
+// ============================================================================
+const TUNING = {
+  // Single Slow Sakura-Dither Barn-Reveal Transition
+  INTRO_BLACK_PAUSE_SEC: 0.40,
+  INTRO_BARN_WIPE_SEC: 4.80,
+  INTRO_TOP_HOLD_SEC: 1.05,
+  INTRO_SUMMIT_ZOOM_SEC: 1.25,
+
+  // World Gravity & Concave Stratovolcano Dimensions
+  GRAVITY_Y: 1.42,
+  CLIFF_LIP_X: 340,
+  CLIFF_TOP_Y: 210,
+  SLOPE_ORIGIN_X: 245,
+  SLOPE_ORIGIN_Y: 302,
+  MOUNTAIN_SLOPE_LENGTH: 21500,
+  SLOPE_GRADE: 0.42,
+  TERRAIN_STEP: 24,
+  PIXELS_PER_FOOT: 7.5,
+  PIXELS_PER_METER: 16.0,
+
+  // Base Camp Shrine Landmarks (Torii Gate -> Hanging Bronze Gong -> Meditating Zen Monk -> Sakura Backstop)
+  TORII_OFFSET_ON_FLAT: 460,      // Vermilion Torii Gate positioned right in front of the target zone
+  GONG_OFFSET_FROM_TORII: 145,    // Hanging Bronze Gong directly behind the Torii Gate opening
+  MONK_OFFSET_FROM_GONG: 130,     // Meditating Zen Monk sitting cross-legged behind the Gong
+  SAKURA_GROVE_OFFSET: 240,       // Sakura trees & mossy basalt rocks catching projectiles
+  OPPOSITE_SLOPE_RISE_PX: 1220,
+  OPPOSITE_SLOPE_SPAN_PX: 1180,
+
+  // Two-Tap Macaque Toss Controls (Tap 1 = Power, Tap 2 = Angle, B = Toggle Acorn / Live Koi)
+  POWER_RAISE_SPEED: 0.56,
+  ANGLE_SWEEP_SPEED: 68,          // Oscillating angle meter (8°–52°) locked on Tap 2
+  ANGLE_MIN_DEG: 8,
+  ANGLE_MAX_DEG: 52,
+  MIN_TOSS_SPEED: 11.5,
+  MAX_TOSS_SPEED: 34.5,
+
+  // Projectile 1: GIANT ACORN (Fixed-size rounded brown oval nut with dark textured cap; heavy, low bounce, wobbles on steep launches)
+  ACORN_RX: 15,
+  ACORN_RY: 11.5,
+  ACORN_MASS: 12.5,
+  ACORN_RESTITUTION: 0.08,
+  ACORN_FRICTION: 0.0012,
+  ACORN_TOSS_MULT: 1.0,
+
+  // Projectile 2: LIVE KOI FISH (Orange-and-white sleek curved body, animated tail wiggle, periodic upward/forward flop impulses on ground!)
+  KOI_LENGTH: 26,
+  KOI_HEIGHT: 10,
+  KOI_MASS: 3.8,
+  KOI_RESTITUTION: 0.52,
+  KOI_FRICTION: 0.002,
+  KOI_TOSS_MULT: 1.06,
+  KOI_FLOP_INTERVAL_SEC: 0.34,
+  KOI_FLOP_IMPULSE_Y: -7.6,
+  KOI_FLOP_IMPULSE_X: 3.4,
+
+  // Shared Downhill Controls & Slow-Motion
+  DOWNHILL_SPIN_ACCEL: 0.018,
+  SLOWMO_START_FRACTION: 0.80,
+  SLOWMO_APPROACH_SCALE: 0.35,
+  SLOWMO_SHRINE_SCALE: 0.22,
+  SLOWMO_SMOOTH_RATE: 8.5,
+
+  // Zen Monk Non-Ragdoll Startle Reaction & Auto-Restart Timer
+  MONK_ALERT_HOLD_SEC: 2.35,      // Emits shockwave, pops ! alert, tilts head toward Mt. Fuji summit, then restarts
+
+  // Camera Zoom & Tracking
+  CAMERA_LERP_BALL: 0.13,
+  CAMERA_LERP_SHRINE: 0.14,
+  CAMERA_LERP_WIDESHOT: 0.09,
+  ZOOM_SUMMIT: 0.94,
+  ZOOM_SHRINE_LOCK: 0.80,
+  PETAL_COUNT: 115
+};
+
+// ============================================================================
+// PROCEDURAL 16-BIT JAPANESE PENTATONIC & SHRINE CHIPTUNE AUDIO ENGINE
+// ============================================================================
+const ChiptuneAudio = (() => {
+  let audioCtx = null;
+  let muted = false;
+  let initialized = false;
+
+  let masterGain = null;
+  let globalFilter = null;
+  let lfoOsc = null;
+  let lfoDepthGain = null;
+
+  let windGain = null;
+  let windFilter = null;
+  let surfaceGain = null;
+  let surfaceFilter = null;
+  let noiseBuffer = null;
+
+  function createNoiseBuffer(aCtx) {
+    const length = aCtx.sampleRate * 2;
+    const buffer = aCtx.createBuffer(1, length, aCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lfsr = 0xACE1;
+    for (let i = 0; i < length; i++) {
+      if (i % 3 === 0) {
+        const bit = ((lfsr >> 0) ^ (lfsr >> 2) ^ (lfsr >> 3) ^ (lfsr >> 5)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 15);
+      }
+      data[i] = ((lfsr & 0xFF) / 127.5 - 1.0) * 0.7;
+    }
+    return buffer;
+  }
+
+  function ensureStarted() {
+    if (initialized) {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    audioCtx = new AudioCtx();
+    initialized = true;
+    noiseBuffer = createNoiseBuffer(audioCtx);
+
+    globalFilter = audioCtx.createBiquadFilter();
+    globalFilter.type = 'lowpass';
+    globalFilter.frequency.value = 14000;
+    globalFilter.Q.value = 1.2;
+
+    lfoOsc = audioCtx.createOscillator();
+    lfoOsc.type = 'sine';
+    lfoOsc.frequency.value = 2.2;
+
+    lfoDepthGain = audioCtx.createGain();
+    lfoDepthGain.gain.value = 0;
+
+    lfoOsc.connect(lfoDepthGain);
+    lfoDepthGain.connect(globalFilter.frequency);
+    lfoOsc.start();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = muted ? 0 : 0.42;
+    globalFilter.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+
+    // 1. Ambient Mt. Fuji Dawn Breeze & Hot Spring Steam
+    const windSrc = audioCtx.createBufferSource();
+    windSrc.buffer = noiseBuffer;
+    windSrc.loop = true;
+
+    windFilter = audioCtx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 520;
+    windFilter.Q.value = 2.4;
+
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0.05;
+
+    windSrc.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(globalFilter);
+    windSrc.start();
+
+    // 2. Volcanic Ash / Snow Rolling Rumble
+    const surfSrc = audioCtx.createBufferSource();
+    surfSrc.buffer = noiseBuffer;
+    surfSrc.loop = true;
+
+    surfaceFilter = audioCtx.createBiquadFilter();
+    surfaceFilter.type = 'lowpass';
+    surfaceFilter.frequency.value = 340;
+    surfaceFilter.Q.value = 1.5;
+
+    surfaceGain = audioCtx.createGain();
+    surfaceGain.gain.value = 0.0;
+
+    surfSrc.connect(surfaceFilter);
+    surfaceFilter.connect(surfaceGain);
+    surfaceGain.connect(globalFilter);
+    surfSrc.start();
+  }
+
+  function setMuted(isMuted) {
+    muted = isMuted;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(muted ? 0 : 0.42, audioCtx.currentTime, 0.03);
+    }
+    drawAudioIcon();
+  }
+
+  function toggleMute() {
+    ensureStarted();
+    setMuted(!muted);
+  }
+
+  function updateContinuous(params) {
+    if (!initialized || !audioCtx || muted) return;
+    const now = audioCtx.currentTime;
+
+    if (params.isWideShot) {
+      globalFilter.frequency.setTargetAtTime(1650, now, 0.12);
+      globalFilter.Q.setTargetAtTime(3.2, now, 0.12);
+      lfoDepthGain.gain.setTargetAtTime(920, now, 0.12);
+    } else {
+      globalFilter.frequency.setTargetAtTime(16000, now, 0.08);
+      globalFilter.Q.setTargetAtTime(0.8, now, 0.08);
+      lfoDepthGain.gain.setTargetAtTime(0, now, 0.08);
+    }
+
+    const windFreq = 450 + Math.sin(now * 0.6) * 130 + params.airSpeed * 10;
+    windFilter.frequency.setTargetAtTime(windFreq, now, 0.15);
+    windGain.gain.setTargetAtTime(params.inCutscene ? 0.035 : 0.055, now, 0.15);
+
+    if (params.onGround && params.speed > 1.2 && !params.isKoi) {
+      surfaceFilter.type = 'lowpass';
+      const ashShift = params.ashFrac * 180;
+      surfaceFilter.frequency.setTargetAtTime(260 + ashShift + params.speed * 7, now, 0.06);
+      surfaceFilter.Q.setTargetAtTime(1.8, now, 0.06);
+      const rollVol = Math.min(0.32, 0.06 + (params.speed / 28) * 0.24);
+      surfaceGain.gain.setTargetAtTime(rollVol, now, 0.05);
+    } else {
+      surfaceGain.gain.setTargetAtTime(0.0, now, 0.05);
+    }
+  }
+
+  function playTone(type, freqStart, freqEnd, duration, vol = 0.18, delay = 0) {
+    if (!initialized || !audioCtx || muted) return;
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
+    }
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+    osc.connect(g);
+    g.connect(globalFilter);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.01);
+  }
+
+  function playNoiseBurst(filterType, freq, q, duration, vol = 0.22, delay = 0) {
+    if (!initialized || !audioCtx || muted || !noiseBuffer) return;
+    const t0 = audioCtx.currentTime + delay;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const flt = audioCtx.createBiquadFilter();
+    flt.type = filterType;
+    flt.frequency.setValueAtTime(freq, t0);
+    flt.Q.setValueAtTime(q, t0);
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(globalFilter);
+    src.start(t0);
+    src.stop(t0 + duration + 0.02);
+  }
+
+  return {
+    ensureStarted,
+    toggleMute,
+    isMuted: () => muted,
+    updateContinuous,
+    playUiBlip: (high = false) => {
+      ensureStarted();
+      playTone('square', high ? 659.25 : 440, high ? 880 : 523.25, 0.055, 0.12);
+    },
+    playMacaqueRise: () => {
+      ensureStarted();
+      // Splash + monkey chatter chirp
+      playNoiseBurst('bandpass', 1100, 1.4, 0.16, 0.18);
+      playTone('square', 587.33, 880, 0.07, 0.14, 0.02);
+      playTone('square', 783.99, 1046.5, 0.06, 0.12, 0.09);
+    },
+    playMacaqueFlick: (power) => {
+      ensureStarted();
+      playTone('triangle', 220 + power * 90, 62, 0.15, 0.26);
+      playTone('square', 523.25, 783.99, 0.09, 0.16);
+      playNoiseBurst('bandpass', 1200, 1.5, 0.12, 0.16);
+    },
+    playKoiFlop: () => {
+      ensureStarted();
+      // Wet bouncy chiptune fish flop
+      playTone('triangle', 240, 490, 0.09, 0.18);
+      playNoiseBurst('bandpass', 1500, 2.2, 0.08, 0.14);
+    },
+    playToriiWoodHit: (speed) => {
+      ensureStarted();
+      const v = Math.min(0.32, 0.12 + speed * 0.01);
+      playTone('triangle', 155, 68, 0.18, v);
+      playTone('square', 230, 110, 0.10, v * 0.6);
+    },
+    playBronzeGong: () => {
+      ensureStarted();
+      // Deep, shimmering 16-bit SNES bronze temple gong resonance!
+      playTone('triangle', 130.81, 128.0, 1.35, 0.42);
+      playTone('sine', 261.63, 258.0, 1.25, 0.28);
+      playTone('square', 392.00, 388.0, 0.85, 0.14);
+      playTone('triangle', 587.33, 582.0, 0.75, 0.12);
+      playNoiseBurst('bandpass', 2200, 3.0, 0.14, 0.20);
+    },
+    playMonkStartle: () => {
+      ensureStarted();
+      // Crisp SNES "!" alert chime + zen shockwave pulse
+      playTone('square', 880, 1318.5, 0.08, 0.18, 0.0);
+      playTone('square', 1318.5, 1760, 0.14, 0.18, 0.07);
+      playTone('triangle', 220, 440, 0.22, 0.20, 0.0);
+    },
+    playSakuraRustle: () => {
+      ensureStarted();
+      playNoiseBurst('bandpass', 1650, 1.6, 0.24, 0.18);
+      playTone('sine', 1174.66, 1567.98, 0.09, 0.09, 0.03);
+    },
+    playGoalChime: () => {
+      ensureStarted();
+      // Japanese Yo-scale celebratory arpeggio (D - E - G - A - D)
+      playTone('square', 587.33, 587.33, 0.08, 0.14, 0.00);
+      playTone('square', 659.25, 659.25, 0.08, 0.14, 0.07);
+      playTone('square', 783.99, 783.99, 0.08, 0.14, 0.14);
+      playTone('square', 880.00, 880.00, 0.08, 0.14, 0.21);
+      playTone('square', 1174.66, 1174.66, 0.24, 0.18, 0.28);
+    }
+  };
+})();
+
+function drawAudioIcon() {
+  const aCan = document.getElementById('iconAudioCanvas');
+  if (!aCan) return;
+  const ag = aCan.getContext('2d');
+  ag.imageSmoothingEnabled = false;
+  ag.clearRect(0, 0, 14, 14);
+  const muted = ChiptuneAudio.isMuted();
+  ag.fillStyle = muted ? '#ff7b7b' : '#6ef2c4';
+  ag.fillRect(2, 5, 3, 4);
+  ag.fillRect(5, 4, 2, 6);
+  ag.fillRect(7, 3, 2, 8);
+  if (muted) {
+    ag.fillRect(10, 5, 1, 1);
+    ag.fillRect(12, 5, 1, 1);
+    ag.fillRect(11, 6, 1, 2);
+    ag.fillRect(10, 8, 1, 1);
+    ag.fillRect(12, 8, 1, 1);
+  } else {
+    ag.fillRect(10, 5, 1, 4);
+    ag.fillRect(12, 4, 1, 6);
+  }
+}
+
+// ============================================================================
+// MATTER.JS & 16/32-BIT SNES PIXEL ENGINE SETUP
+// ============================================================================
+const { Engine, World, Bodies, Body, Constraint, Events, Composite } = Matter;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const itemBoxCanvas = document.getElementById('itemBoxCanvas');
+const itemBoxCtx = itemBoxCanvas.getContext('2d');
+itemBoxCtx.imageSmoothingEnabled = false;
+
+const PIXEL_SCALE = 2;
+const snesBuf = document.createElement('canvas');
+const sCtx = snesBuf.getContext('2d');
+sCtx.imageSmoothingEnabled = false;
+
+const PAL = {
+  // Crisp Dawn Horizon Sky (Deep violet-indigo top -> warm coral-pink & gold horizon)
+  SKY_TOP: '#181030',
+  SKY_UPPER: '#361d4f',
+  SKY_MID: '#753363',
+  SKY_CORAL: '#d4626e',
+  SKY_GOLD: '#f7b977',
+
+  // Distant Mt. Fuji & Foothills Parallax
+  FUJI_SHADOW: '#221a3b',
+  FUJI_BASALT: '#342954',
+  FUJI_SNOW_SHADE: '#c9c4e0',
+  FUJI_SNOW_HI: '#fff6fa',
+  FOOTHILL_DARK: '#1b142e',
+  FOOTHILL_MID: '#2a2045',
+
+  // Snow-to-Ash Concave Cone Terrain Palette
+  SNOW_HI: '#ffffff',
+  SNOW_LIGHT: '#f2e9f7',
+  SNOW_MID: '#d0c5de',
+  SNOW_SHADE: '#9d91b5',
+  ASH_LIGHT: '#665e6e',
+  ASH_MID: '#453f4d',
+  ASH_DARK: '#292430',
+  BASALT_VOID: '#14101a',
+
+  // Crater Hot Spring (Onsen)
+  ONSEN_STEAM: 'rgba(255, 245, 250, 0.55)',
+  ONSEN_WATER_HI: '#7ef9ff',
+  ONSEN_WATER_MID: '#2ec4d6',
+  ONSEN_WATER_DEEP: '#17758a',
+
+  // Japanese Macaque (Snow Monkey)
+  MACAQUE_FUR_HI: '#c9b39b',
+  MACAQUE_FUR_MID: '#9c836b',
+  MACAQUE_FUR_DARK: '#665240',
+  MACAQUE_FACE: '#ff8a93',
+  MACAQUE_TOWEL: '#ffffff',
+  MACAQUE_TOWEL_SHADE: '#d0d9e6',
+
+  // Giant Acorn
+  ACORN_CAP_DARK: '#2e1a0c',
+  ACORN_CAP_MID: '#4f3119',
+  ACORN_CAP_HI: '#754c29',
+  ACORN_NUT_HI: '#d98c3b',
+  ACORN_NUT_MAIN: '#a85d1d',
+  ACORN_NUT_SHADE: '#6e370c',
+
+  // Live Koi Fish
+  KOI_WHITE: '#fffaf5',
+  KOI_ORANGE: '#ff5e1a',
+  KOI_GOLD: '#ffae2b',
+  KOI_FIN: '#ffd4b8',
+
+  // Vermilion Torii Gate & Hanging Bronze Gong
+  TORII_RED_HI: '#ff4d3d',
+  TORII_RED_MAIN: '#d9261c',
+  TORII_RED_DARK: '#8c110b',
+  TORII_CAP_BLK: '#18141c',
+  GONG_GOLD_HI: '#fff08a',
+  GONG_GOLD_MAIN: '#e0a526',
+  GONG_BRONZE_DARK: '#8a5811',
+  GONG_FRAME: '#4a2c16',
+
+  // Meditating Zen Monk & Kasa Hat
+  SAFFRON_HI: '#ffae38',
+  SAFFRON_MAIN: '#e07a16',
+  SAFFRON_SHADE: '#964708',
+  KASA_HI: '#f5dc93',
+  KASA_MAIN: '#cfa655',
+  KASA_SHADE: '#8c6827',
+  SKIN_HI: '#ffdbb8',
+  SKIN_SHADE: '#d99f75',
+
+  // Sakura Cherry Blossom Trees & Mossy Basalt Rocks
+  SAKURA_HI: '#ffd6e7',
+  SAKURA_MID: '#ff94be',
+  SAKURA_DEEP: '#d9578b',
+  SAKURA_TRUNK: '#3d2326',
+  MOSS_HI: '#6bbf59',
+  MOSS_DARK: '#366e2c',
+  CHARCOAL: '#181c26'
+};
+
+(function drawPixelButtonIcons() {
+  const mCan = document.getElementById('iconMenuCanvas');
+  const mg = mCan.getContext('2d');
+  mg.imageSmoothingEnabled = false;
+  mg.fillStyle = '#ffb3d1';
+  mg.fillRect(2, 3, 10, 2);
+  mg.fillRect(2, 6, 10, 2);
+  mg.fillRect(2, 9, 10, 2);
+
+  const rCan = document.getElementById('iconResetCanvas');
+  const rg = rCan.getContext('2d');
+  rg.imageSmoothingEnabled = false;
+  rg.fillStyle = '#ffd166';
+  rg.fillRect(4, 2, 6, 2);
+  rg.fillRect(2, 4, 2, 6);
+  rg.fillRect(4, 10, 6, 2);
+  rg.fillRect(10, 8, 2, 2);
+  rg.fillRect(9, 1, 2, 5);
+  rg.fillRect(8, 2, 4, 2);
+
+  drawAudioIcon();
+})();
+
+const PIP_COUNT = 44;
+(function initPowerPips() {
+  const track = document.getElementById('powerTrack');
+  const marker = document.getElementById('lockMarker');
+  for (let i = 0; i < PIP_COUNT; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'pixel-pip';
+    track.insertBefore(pip, marker);
+  }
+})();
+
+// ============================================================================
+// SWAPPABLE MULTI-PiP VIEWPORTS REGISTRY
+// ============================================================================
+let mainViewportTarget = 'MOUNTAIN';
+
+const PIP_SLOTS = [
+  { key: 'kickedItem', label: 'ACORN / KOI', canvasId: 'pipKickedItem', statId: null, zoom: 0.96 },
+  { key: 'torii',      label: 'TORII GATE',  canvasId: 'pipTorii',      statId: null, zoom: 0.68 },
+  { key: 'gong',       label: 'BRONZE GONG', canvasId: 'pipGong',       statId: null, zoom: 0.90 },
+  { key: 'monk',       label: 'ZEN MONK',    canvasId: 'pipMonk',       statId: null, zoom: 0.85 },
+  { key: 'kasa',       label: 'KASA HAT',    canvasId: 'pipKasa',       statId: null, zoom: 1.15 }
+];
+
+const mountainPipCanvas = document.getElementById('pipMountainView');
+const mountainPipCtx = mountainPipCanvas.getContext('2d');
+mountainPipCtx.imageSmoothingEnabled = false;
+
+for (const slot of PIP_SLOTS) {
+  slot.canvas = document.getElementById(slot.canvasId);
+  slot.ctx = slot.canvas.getContext('2d');
+  slot.ctx.imageSmoothingEnabled = false;
+  slot.canvas.addEventListener('click', () => {
+    ChiptuneAudio.playUiBlip(true);
+    swapMainViewportTarget(slot.key);
+  });
+}
+
+mountainPipCanvas.addEventListener('click', () => {
+  ChiptuneAudio.playUiBlip(false);
+  swapMainViewportTarget('MOUNTAIN');
+});
+
+function swapMainViewportTarget(targetKey) {
+  if (gamePhase === 'CUTSCENE') return;
+  if (mainViewportTarget === targetKey) {
+    mainViewportTarget = 'MOUNTAIN';
+  } else {
+    mainViewportTarget = targetKey;
+  }
+  syncSwappablePipClasses();
+}
+
+function syncSwappablePipClasses() {
+  const hudCamEl = document.getElementById('hudViewMode');
+  if (mainViewportTarget === 'MOUNTAIN') {
+    hudCamEl.textContent = wideViewMode ? 'WIDE 16:9' : 'MT. FUJI';
+    mountainPipCanvas.style.display = 'none';
+    for (const slot of PIP_SLOTS) {
+      slot.canvas.classList.remove('active-main-swap');
+    }
+  } else {
+    const activeSlot = PIP_SLOTS.find((s) => s.key === mainViewportTarget);
+    hudCamEl.textContent = activeSlot ? activeSlot.label : 'SHRINE';
+    const pipBarActive = document.getElementById('subHudBar').classList.contains('pip-active');
+    mountainPipCanvas.style.display = pipBarActive ? 'block' : 'none';
+    for (const slot of PIP_SLOTS) {
+      slot.canvas.classList.toggle('active-main-swap', slot.key === mainViewportTarget);
+    }
+  }
+}
+
+function createRng(seed = 20261129) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash2D(ix, iy) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+// ============================================================================
+// MT. FUJI LANDMARK COORDINATES & GAME STATE
+// ============================================================================
+const engine = Engine.create();
+engine.gravity.y = TUNING.GRAVITY_Y;
+engine.positionIterations = 18;
+engine.velocityIterations = 16;
+
+const FLAT_START_X = TUNING.SLOPE_ORIGIN_X + TUNING.MOUNTAIN_SLOPE_LENGTH;
+const SLOWMO_TRIGGER_X = TUNING.SLOPE_ORIGIN_X + TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOWMO_START_FRACTION;
+
+const TORII_X = FLAT_START_X + TUNING.TORII_OFFSET_ON_FLAT;
+const GONG_X = TORII_X + TUNING.GONG_OFFSET_FROM_TORII;
+const MONK_X = GONG_X + TUNING.MONK_OFFSET_FROM_GONG;
+const OPPOSITE_SLOPE_START_X = MONK_X + TUNING.SAKURA_GROVE_OFFSET;
+const COURSE_END_X = OPPOSITE_SLOPE_START_X + TUNING.OPPOSITE_SLOPE_SPAN_PX;
+
+let gamePhase = 'CUTSCENE';
+let cutsceneElapsed = 0;
+let barnWipeCoverEnd = 1.0;
+
+let activeProjectileType = 'ACORN'; // 'ACORN' | 'KOI'
+let wideViewMode = false;
+
+let menuModalOpen = false;
+let menuSelectionIndex = 1;
+
+// Mt. Fuji 3-Goal Level Checklist State
+const levelChecklist = {
+  gongRungUnderTorii: false,
+  sakuraBlossomsDisrupted: false,
+  monkStartled: false
+};
+let checklistOpen = false;
+
+// Two-Tap Macaque Toss State:
+// powerTapStep = 0 (soaking in hot spring, waiting Tap 1)
+// powerTapStep = 1 (rises from water & raises Power bar; Tap 2 locks Power & starts Angle sweep?
+// Per specification table: "Rises from the water on Tap 1 (Power) and carelessly flicks/tosses the item over the crater rim on Tap 2 (Angle).")
+// So Tap 1 initiates rise + raising Power bar, while Angle oscillates smoothly so Tap 2 locks both Power & Angle and flicks!
+let powerTapStep = 0;
+let raisingPower = 0;
+let oscillatingAngleDeg = 22;
+let angleSweepDir = 1;
+let macaqueRiseFrac = 0;      // 0 = soaking neck-deep in hot spring, 1 = risen upright to toss
+let macaqueFlickTimer = 0;
+
+let projectileBody = null;
+let projHalfHeight = TUNING.ACORN_RY;
+let prevProjX = 0;
+let onGroundFrames = 0;
+let koiFlopTimer = 0;
+let slowMoScale = 1.0;
+
+// Shrine Entities
+let toriiGate = null;       // { x, groundY, crossbeamBody, clearanceTopY, blockedCount }
+let bronzeGong = null;      // { x, groundY, discBody, swingAngle, swingVel, rung, rings: [] }
+let zenMonk = null;         // { x, groundY, headTilt, startled, alertTimer, shockwaves: [], kasaPopY, kasaPopVy }
+let shrineScenery = [];     // Sakura Cherry Blossom trees & Mossy Basalt rocks
+let sakuraPetals = [];      // Falling & burst pink cherry blossom petals
+let steamPuffs = [];        // Rising steam from crater hot spring
+let dustParticles = [];
+
+let maxSlopeDistMeters = 0;
+let terrainPts = [];
+let slopeFeatures = [];
+let farClouds = [];
+let shakeAmount = 0;
+
+const mountainCam = {
+  x: 0,
+  y: 0,
+  zoom: 1.0
+};
+
+const keys = { left: false, right: false };
+
+// ============================================================================
+// CONCAVE STRATOVOLCANO SLOPE PROFILE (STEEP SNOW SUMMIT -> VOLCANIC ASH BASE)
+// ============================================================================
+function getFlatFloorY() {
+  return TUNING.SLOPE_ORIGIN_Y + TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOPE_GRADE;
+}
+
+function getSlopeFraction(x) {
+  if (x <= TUNING.SLOPE_ORIGIN_X) return 0;
+  if (x >= FLAT_START_X) return 1;
+  return (x - TUNING.SLOPE_ORIGIN_X) / TUNING.MOUNTAIN_SLOPE_LENGTH;
+}
+
+function getSlopeElevation(x) {
+  if (x <= TUNING.SLOPE_ORIGIN_X) {
+    return TUNING.SLOPE_ORIGIN_Y;
+  }
+
+  const rel = x - TUNING.SLOPE_ORIGIN_X;
+  const flatY = getFlatFloorY();
+
+  if (rel <= TUNING.MOUNTAIN_SLOPE_LENGTH) {
+    const t = rel / TUNING.MOUNTAIN_SLOPE_LENGTH;
+    // Authentic Mt. Fuji concave catenary silhouette: steeper near the snow rim, sweeping gracefully into volcanic ash flats!
+    const concaveCurve = Math.pow(t, 0.84);
+    const totalDrop = TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOPE_GRADE;
+    const subtleVolcanicRidges =
+      Math.sin(rel * 0.0009) * 24 * (1 - t * 0.78) +
+      Math.cos(rel * 0.0022) * 8 * (1 - t * 0.85);
+
+    const rawY = TUNING.SLOPE_ORIGIN_Y + concaveCurve * totalDrop + subtleVolcanicRidges;
+    if (t > 0.88) {
+      const blend = (t - 0.88) / 0.12;
+      const smoothBlend = blend * blend * (3 - 2 * blend);
+      return rawY * (1 - smoothBlend) + flatY * smoothBlend;
+    }
+    return rawY;
+  }
+
+  if (x <= OPPOSITE_SLOPE_START_X) {
+    return flatY;
+  }
+
+  const oppRel = Math.min(TUNING.OPPOSITE_SLOPE_SPAN_PX, x - OPPOSITE_SLOPE_START_X);
+  const tOpp = oppRel / TUNING.OPPOSITE_SLOPE_SPAN_PX;
+  return flatY - TUNING.OPPOSITE_SLOPE_RISE_PX * Math.pow(tOpp, 1.38);
+}
+
+function getSlopeAngleAt(x) {
+  const y1 = getSlopeElevation(x - 16);
+  const y2 = getSlopeElevation(x + 16);
+  return Math.atan2(y2 - y1, 32);
+}
+
+function getMountainWideShot(viewW, viewH) {
+  const minX = TUNING.CLIFF_LIP_X - 280;
+  const maxX = MONK_X + 360;
+  const minY = TUNING.CLIFF_TOP_Y - 160;
+  const maxY = getFlatFloorY() + 180;
+
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const wideZoom = Math.min(viewW / spanX, viewH / spanY);
+
+  return {
+    x: (minX + maxX) * 0.5,
+    y: (minY + maxY) * 0.5,
+    zoom: wideZoom
+  };
+}
+
+function getShrineArenaWideShot(viewW, viewH) {
+  const leftBoundX = FLAT_START_X - 160;
+  const rightBoundX = COURSE_END_X - 40;
+  const flatY = getFlatFloorY();
+
+  const spanX = rightBoundX - leftBoundX;
+  const zoomForShrine = viewW / spanX;
+  const visibleWorldH = viewH / zoomForShrine;
+
+  return {
+    x: (leftBoundX + rightBoundX) * 0.5,
+    y: flatY - visibleWorldH * 0.34,
+    zoom: zoomForShrine
+  };
+}
+
+function buildScenicLayers(rng) {
+  farClouds = [];
+  for (let i = 0; i < 24; i++) {
+    farClouds.push({
+      x: rng() * 2400,
+      y: 26 + rng() * 95,
+      w: 58 + rng() * 88,
+      spd: 2.2 + rng() * 3.8
+    });
+  }
+
+  sakuraPetals = [];
+  for (let i = 0; i < TUNING.PETAL_COUNT; i++) {
+    sakuraPetals.push({
+      x: rng(),
+      y: rng(),
+      vy: 0.11 + rng() * 0.16,
+      vx: -0.06 + rng() * 0.12,
+      swayPhase: rng() * Math.PI * 2,
+      sz: rng() > 0.65 ? 2 : 1.5,
+      col: rng() > 0.45 ? PAL.SAKURA_MID : PAL.SAKURA_HI
+    });
+  }
+
+  slopeFeatures = [];
+  for (let i = 0; i < terrainPts.length - 1; i++) {
+    if (i % 2 !== 0) {
+      slopeFeatures.push(null);
+      continue;
+    }
+    const p = terrainPts[i];
+    const shelfCount = 3 + (i % 3);
+    const shelves = [];
+    for (let s = 0; s < shelfCount; s++) {
+      shelves.push({
+        dx: (rng() - 0.5) * 28,
+        depth: 26 + s * 38 + rng() * 22,
+        w: 24 + rng() * 38,
+        h: 10 + rng() * 16,
+        isBoulder: rng() > 0.45
+      });
+    }
+    slopeFeatures.push({ x: p.x, y: p.y, shelves });
+  }
+}
+
+// ============================================================================
+// BASE CAMP SHRINE PROPS:
+// 1) VERMILION TORII GATE (blocks high shots on top crossbeam; low/medium shots thread gap!)
+// 2) HANGING BRONZE GONG (emits resonant chime + expanding golden soundwave ring!)
+// 3) MEDITATING ZEN MONK (non-ragdoll startle: shockwave ring, ! alert, looks up at Mt. Fuji, resets!)
+// 4) SAKURA CHERRY BLOSSOM TREES & MOSSY BASALT ROCKS
+// ============================================================================
+function spawnMtFujiShrineProps() {
+  if (toriiGate && toriiGate.crossbeamBody) World.remove(engine.world, toriiGate.crossbeamBody);
+  if (bronzeGong && bronzeGong.discBody) World.remove(engine.world, bronzeGong.discBody);
+  if (zenMonk && zenMonk.sensorBody) World.remove(engine.world, zenMonk.sensorBody);
+  for (const obj of shrineScenery) World.remove(engine.world, obj.body);
+  shrineScenery = [];
+
+  const flatY = getFlatFloorY();
+
+  // 1. Vermilion Torii Gate (Open ground-level portal gap of 54px; solid top Kasagi crossbeam above!)
+  // High shots strike the overhanging top crossbeam and are blocked; low/medium shots thread cleanly underneath!
+  const gateHeight = 96;
+  const gapClearance = 54;
+  const beamThick = gateHeight - gapClearance; // 42px upper crossbeam block
+  const beamCenterY = flatY - gapClearance - beamThick * 0.5;
+
+  const crossbeamBody = Bodies.rectangle(TORII_X, beamCenterY, 34, beamThick, {
+    isStatic: true,
+    friction: 0.4,
+    restitution: 0.45,
+    label: 'toriiCrossbeam'
+  });
+  World.add(engine.world, crossbeamBody);
+
+  toriiGate = {
+    x: TORII_X,
+    groundY: flatY,
+    crossbeamBody,
+    gapClearance,
+    blocked: false
+  };
+
+  // 2. Hanging Bronze Gong suspended on a wooden frame directly behind the Torii Gate opening
+  const gongCenterY = flatY - 34;
+  const gongRadius = 18;
+  const discBody = Bodies.circle(GONG_X, gongCenterY, gongRadius, {
+    isStatic: true,
+    isSensor: true, // Lets projectile pass through/strike cleanly while triggering gong swing & chime
+    label: 'bronzeGong'
+  });
+  World.add(engine.world, discBody);
+
+  bronzeGong = {
+    x: GONG_X,
+    y: gongCenterY,
+    groundY: flatY,
+    radius: gongRadius,
+    discBody,
+    swingAngle: 0,
+    swingVel: 0,
+    rung: false,
+    rings: [] // Expanding golden soundwave rings
+  };
+
+  // 3. Meditating Zen Monk (Saffron robes, detachable conical Kasa straw hat, smooth blank face, non-ragdoll startle!)
+  const monkSensor = Bodies.rectangle(MONK_X, flatY - 26, 26, 48, {
+    isStatic: true,
+    isSensor: true,
+    label: 'zenMonk'
+  });
+  World.add(engine.world, monkSensor);
+
+  zenMonk = {
+    x: MONK_X,
+    groundY: flatY,
+    sensorBody: monkSensor,
+    startled: false,
+    alertTimer: 0,
+    headTilt: 0,          // Tilts upward toward Mt. Fuji summit when startled
+    kasaOffsetY: 0,       // Conical straw hat (kasa) pops up slightly & tilts on startle
+    kasaVelY: 0,
+    kasaAngle: 0,
+    shockwaves: []        // Clear bouncing shockwave rings around his body
+  };
+
+  // 4. Sakura Cherry Blossom Trees & Mossy Basalt Rocks (Natural Backstop)
+  const basaltSpecs = [
+    { x: MONK_X + 95,  w: 36, h: 28, r: 9 },
+    { x: MONK_X + 125, w: 28, h: 22, r: 7 }
+  ];
+  for (const bs of basaltSpecs) {
+    const bBody = Bodies.rectangle(bs.x, flatY - bs.h * 0.46, bs.w, bs.h, {
+      isStatic: true,
+      friction: 0.70,
+      restitution: 0.30,
+      chamfer: { radius: bs.r },
+      label: 'mossyBasalt'
+    });
+    World.add(engine.world, bBody);
+    shrineScenery.push({
+      kind: 'BASALT',
+      body: bBody,
+      x: bs.x,
+      baseY: flatY,
+      w: bs.w,
+      h: bs.h
+    });
+  }
+
+  // 11 Sakura Trees along the shrine grove & opposite foothills
+  const sakuraPositions = [
+    MONK_X + 165,
+    OPPOSITE_SLOPE_START_X + 85,
+    OPPOSITE_SLOPE_START_X + 195,
+    OPPOSITE_SLOPE_START_X + 305,
+    OPPOSITE_SLOPE_START_X + 415,
+    OPPOSITE_SLOPE_START_X + 530,
+    OPPOSITE_SLOPE_START_X + 645,
+    OPPOSITE_SLOPE_START_X + 760,
+    OPPOSITE_SLOPE_START_X + 880,
+    OPPOSITE_SLOPE_START_X + 1000,
+    OPPOSITE_SLOPE_START_X + 1115
+  ];
+
+  for (let i = 0; i < sakuraPositions.length; i++) {
+    const tx = sakuraPositions[i];
+    const ty = getSlopeElevation(tx);
+    const th = i === 0 ? 150 : 96 + (i % 3) * 22;
+    const tw = i === 0 ? 74 : 46 + (i % 3) * 10;
+    const tBody = Bodies.rectangle(tx, ty - th * 0.46, 20, th * 0.86, {
+      isStatic: true,
+      friction: 0.68,
+      restitution: 0.25,
+      label: 'sakuraTree'
+    });
+    World.add(engine.world, tBody);
+    shrineScenery.push({
+      kind: 'SAKURA',
+      body: tBody,
+      x: tx,
+      baseY: ty,
+      w: tw,
+      h: th,
+      isSakuraTree: true,
+      blossomsBurst: false
+    });
+  }
+}
+
+function triggerGongRing(impactSpeed = 18) {
+  if (!bronzeGong) return;
+  const firstRing = !bronzeGong.rung;
+  bronzeGong.rung = true;
+  bronzeGong.swingVel = Math.min(0.45, 0.18 + impactSpeed * 0.01);
+
+  ChiptuneAudio.playBronzeGong();
+  shakeAmount = Math.max(shakeAmount, 10);
+  document.getElementById('hudGongStatus').textContent = 'RESONATING';
+
+  // Emit expanding golden soundwave rings from the bronze gong
+  bronzeGong.rings.push({ r: 14, maxR: 260, alpha: 1.0, speed: 240 });
+  bronzeGong.rings.push({ r: 6,  maxR: 210, alpha: 0.85, speed: 185 });
+
+  // Ringing the Gong also triggers the Zen Monk's non-ragdoll startle reaction!
+  triggerZenMonkStartle();
+
+  if (firstRing) {
+    evaluateMtFujiChecklist();
+  }
+}
+
+function triggerZenMonkStartle() {
+  if (!zenMonk || zenMonk.startled) return;
+  zenMonk.startled = true;
+  zenMonk.alertTimer = 0;
+  zenMonk.kasaVelY = -5.8; // Conical kasa hat pops upward off his head!
+
+  ChiptuneAudio.playMonkStartle();
+  document.getElementById('hudMonkState').textContent = 'ALERT (!)';
+  document.getElementById('hudKasaState').textContent = 'STARTLED';
+
+  // Emit clear bouncing shockwave ring around the Zen Monk's body
+  zenMonk.shockwaves.push({ r: 10, maxR: 135, alpha: 1.0, speed: 210 });
+  zenMonk.shockwaves.push({ r: 4,  maxR: 105, alpha: 0.85, speed: 155 });
+
+  evaluateMtFujiChecklist();
+}
+
+function burstSakuraTree(treeObj) {
+  if (!treeObj || treeObj.blossomsBurst) return;
+  treeObj.blossomsBurst = true;
+  ChiptuneAudio.playSakuraRustle();
+
+  for (let i = 0; i < 24; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = 1.5 + Math.random() * 5.2;
+    dustParticles.push({
+      x: treeObj.x + (Math.random() - 0.5) * treeObj.w * 0.65,
+      y: treeObj.baseY - treeObj.h * (0.45 + Math.random() * 0.45),
+      vx: Math.cos(a) * s - 1.2,
+      vy: Math.sin(a) * s - 2.4,
+      sz: 3 + Math.floor(Math.random() * 3),
+      col: i % 3 === 0 ? PAL.SAKURA_HI : i % 3 === 1 ? PAL.SAKURA_MID : PAL.SAKURA_DEEP,
+      life: 45 + Math.floor(Math.random() * 35),
+      isPetal: true
+    });
+  }
+
+  evaluateMtFujiChecklist();
+}
+
+function evaluateMtFujiChecklist() {
+  let newlyCompleted = false;
+
+  if (!levelChecklist.gongRungUnderTorii && bronzeGong && bronzeGong.rung) {
+    levelChecklist.gongRungUnderTorii = true;
+    newlyCompleted = true;
+  }
+
+  const trees = shrineScenery.filter((o) => o.isSakuraTree);
+  const burstCount = trees.filter((o) => o.blossomsBurst).length;
+  const targetCount = Math.ceil(trees.length * 0.82);
+  document.getElementById('chkText2').textContent =
+    `Disrupt Sakura blossoms (${burstCount}/${trees.length} trees)`;
+
+  if (!levelChecklist.sakuraBlossomsDisrupted && trees.length > 0 && burstCount >= targetCount) {
+    levelChecklist.sakuraBlossomsDisrupted = true;
+    newlyCompleted = true;
+  }
+
+  if (!levelChecklist.monkStartled && zenMonk && zenMonk.startled) {
+    levelChecklist.monkStartled = true;
+    newlyCompleted = true;
+  }
+
+  if (newlyCompleted) {
+    ChiptuneAudio.playGoalChime();
+  }
+  syncChecklistUI();
+}
+
+function syncChecklistUI() {
+  const g1 = levelChecklist.gongRungUnderTorii;
+  const g2 = levelChecklist.sakuraBlossomsDisrupted;
+  const g3 = levelChecklist.monkStartled;
+  const doneCount = (g1 ? 1 : 0) + (g2 ? 1 : 0) + (g3 ? 1 : 0);
+
+  document.getElementById('hudChecklistCount').textContent = `${doneCount}/3`;
+  document.getElementById('btnChecklist').classList.toggle('complete', doneCount === 3);
+
+  document.getElementById('chkGoal1').classList.toggle('done', g1);
+  document.getElementById('chkBox1').textContent = g1 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkGoal2').classList.toggle('done', g2);
+  document.getElementById('chkBox2').textContent = g2 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkGoal3').classList.toggle('done', g3);
+  document.getElementById('chkBox3').textContent = g3 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkAllDoneBanner').classList.toggle('visible', doneCount === 3);
+}
+
+// ============================================================================
+// PROJECTILE SPAWNING (GIANT ACORN <-> LIVE KOI FISH)
+// ============================================================================
+function spawnProjectileAtCraterRim() {
+  if (projectileBody) {
+    World.remove(engine.world, projectileBody);
+    projectileBody = null;
+  }
+
+  const startX = TUNING.CLIFF_LIP_X - 36;
+
+  if (activeProjectileType === 'KOI') {
+    projHalfHeight = TUNING.KOI_HEIGHT * 0.5;
+    const startY = TUNING.CLIFF_TOP_Y - projHalfHeight;
+
+    projectileBody = Bodies.rectangle(startX, startY, TUNING.KOI_LENGTH, TUNING.KOI_HEIGHT, {
+      friction: TUNING.KOI_FRICTION,
+      frictionStatic: 0.001,
+      frictionAir: 0.00018,
+      restitution: TUNING.KOI_RESTITUTION,
+      chamfer: { radius: 4.5 },
+      slop: 0.005,
+      label: 'projectile'
+    });
+    Body.setMass(projectileBody, TUNING.KOI_MASS);
+  } else {
+    projHalfHeight = TUNING.ACORN_RY;
+    const startY = TUNING.CLIFF_TOP_Y - projHalfHeight;
+
+    // Rounded brown oval nut with flat cap (14-vertex sculpted acorn polygon, fixed size!)
+    const verts = [];
+    const sides = 14;
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2;
+      // Slightly flattened left/cap side, tapered right nut tip
+      const capFlatten = Math.cos(a) < -0.45 ? 0.86 : 1.0;
+      verts.push({
+        x: Math.cos(a) * TUNING.ACORN_RX * capFlatten,
+        y: Math.sin(a) * TUNING.ACORN_RY
+      });
+    }
+    projectileBody = Bodies.fromVertices(startX, startY, [verts], {
+      friction: TUNING.ACORN_FRICTION,
+      frictionStatic: 0.0005,
+      frictionAir: 0.00005,
+      restitution: TUNING.ACORN_RESTITUTION,
+      slop: 0.005,
+      label: 'projectile'
+    });
+    Body.setMass(projectileBody, TUNING.ACORN_MASS);
+  }
+
+  Body.setStatic(projectileBody, true);
+  World.add(engine.world, projectileBody);
+  prevProjX = startX;
+  document.getElementById('hudObjectType').textContent =
+    activeProjectileType === 'KOI' ? 'LIVE KOI' : 'GIANT ACORN';
+  renderItemBoxIcon();
+}
+
+function resetRun(playIntroCutscene = false) {
+  dustParticles = [];
+  maxSlopeDistMeters = 0;
+  mainViewportTarget = 'MOUNTAIN';
+  slowMoScale = 1.0;
+  engine.timing.timeScale = 1.0;
+
+  document.getElementById('subHudBar').classList.remove('pip-active');
+  document.getElementById('hudToriiStatus').textContent = 'CLEAR';
+  document.getElementById('hudGongStatus').textContent = 'SILENT';
+  document.getElementById('hudMonkState').textContent = 'MEDITATE';
+  document.getElementById('hudKasaState').textContent = 'ON HEAD';
+
+  spawnMtFujiShrineProps();
+  spawnProjectileAtCraterRim();
+
+  onGroundFrames = 0;
+  koiFlopTimer = 0;
+  powerTapStep = 0;
+  raisingPower = 0;
+  oscillatingAngleDeg = 22;
+  angleSweepDir = 1;
+  macaqueRiseFrac = 0;
+  macaqueFlickTimer = 0;
+  cutsceneElapsed = 0;
+
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const wide = getMountainWideShot(pw, ph);
+
+  if (playIntroCutscene) {
+    gamePhase = 'CUTSCENE';
+    document.getElementById('topHud').classList.add('cutscene-hide');
+    barnWipeCoverEnd = 1.0;
+    mountainCam.x = wide.x;
+    mountainCam.y = wide.y;
+    mountainCam.zoom = wide.zoom;
+  } else {
+    gamePhase = 'AIM';
+    document.getElementById('topHud').classList.remove('cutscene-hide');
+    barnWipeCoverEnd = 0.0;
+    if (wideViewMode) {
+      mountainCam.x = wide.x;
+      mountainCam.y = wide.y;
+      mountainCam.zoom = wide.zoom;
+    } else {
+      mountainCam.x = TUNING.CLIFF_LIP_X + 95;
+      mountainCam.y = TUNING.CLIFF_TOP_Y - 10;
+      mountainCam.zoom = TUNING.ZOOM_SUMMIT;
+    }
+  }
+
+  syncViewToggleUI();
+  syncSwappablePipClasses();
+  evaluateMtFujiChecklist();
+  updatePowerBarUI();
+}
+
+// ============================================================================
+// ANTI-CLIPPING SURFACE GUARD
+// ============================================================================
+function enforceAntiClippingFloorGuard() {
+  if (!projectileBody || projectileBody.isStatic) return;
+  const bx = projectileBody.position.x;
+  if (bx >= TUNING.SLOPE_ORIGIN_X && bx <= COURSE_END_X) {
+    const surfY = getSlopeElevation(bx);
+    const slopeAng = getSlopeAngleAt(bx);
+    const cosAng = Math.max(0.55, Math.cos(slopeAng));
+    const maxCenterY = surfY - projHalfHeight / cosAng + 0.5;
+
+    if (projectileBody.position.y > maxCenterY) {
+      Body.setPosition(projectileBody, { x: bx, y: maxCenterY });
+      if (projectileBody.velocity.y > 0) {
+        const tx = Math.cos(slopeAng);
+        const ty = Math.sin(slopeAng);
+        const tangentSpd = projectileBody.velocity.x * tx + projectileBody.velocity.y * ty;
+        if (tangentSpd > 0) {
+          Body.setVelocity(projectileBody, { x: tx * tangentSpd, y: ty * tangentSpd });
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// TWO-TAP HOT SPRING MACAQUE CONTROLS & POWER BAR UI
+// ============================================================================
+function renderItemBoxIcon() {
+  const g = itemBoxCtx;
+  const w = itemBoxCanvas.width;
+  const h = itemBoxCanvas.height;
+  g.clearRect(0, 0, w, h);
+
+  g.save();
+  g.translate(w * 0.5, h * 0.5);
+  if (activeProjectileType === 'ACORN') {
+    drawGiantAcornSprite(g, 1.35, -0.25);
+  } else {
+    drawLiveKoiSprite(g, 1.35, 0, performance.now());
+  }
+  g.restore();
+}
+
+function updatePowerBarUI() {
+  const dock = document.getElementById('bottomKickDock');
+  const marker = document.getElementById('lockMarker');
+
+  document.getElementById('hudPowerPct').textContent = `${Math.round(raisingPower * 100)}%`;
+  document.getElementById('hudAngle').textContent = `${Math.round(oscillatingAngleDeg)}°`;
+
+  if (gamePhase !== 'AIM') {
+    dock.classList.add('hidden');
+    return;
+  }
+
+  dock.classList.remove('hidden');
+
+  const pct = Math.round(raisingPower * 100);
+  marker.style.left = `calc(${pct}% - 1.5px)`;
+  marker.classList.toggle('active', powerTapStep === 1);
+
+  const litCount = Math.round(raisingPower * PIP_COUNT);
+  const pips = document.querySelectorAll('.pixel-pip');
+  for (let i = 0; i < pips.length; i++) {
+    pips[i].className = 'pixel-pip';
+    if (i < litCount) {
+      const f = i / PIP_COUNT;
+      if (f < 0.30) pips[i].classList.add('lit-sakura-1');
+      else if (f < 0.58) pips[i].classList.add('lit-sakura-2');
+      else if (f < 0.82) pips[i].classList.add('lit-gold-1');
+      else pips[i].classList.add('lit-max');
+    }
+  }
+}
+
+function handleButtonA() {
+  ChiptuneAudio.ensureStarted();
+  if (menuModalOpen) {
+    confirmMenuModalSelection();
+    return;
+  }
+  if (gamePhase !== 'AIM' || !projectileBody) return;
+
+  if (powerTapStep === 0) {
+    // Tap 1: Macaque rises from steaming crater hot spring and initiates raising power meter!
+    powerTapStep = 1;
+    raisingPower = 0.04;
+    ChiptuneAudio.playMacaqueRise();
+    updatePowerBarUI();
+  } else if (powerTapStep === 1) {
+    // Tap 2: Locks Power & Angle and carelessly flicks/tosses the item over the crater rim!
+    tossProjectileOverCraterRim(Math.max(0.10, raisingPower), oscillatingAngleDeg);
+  }
+}
+
+function handleButtonB() {
+  ChiptuneAudio.ensureStarted();
+  if (menuModalOpen) {
+    closeMenuModal();
+    return;
+  }
+  if (gamePhase === 'CUTSCENE') return;
+
+  if (gamePhase === 'AIM' && powerTapStep === 0) {
+    activeProjectileType = activeProjectileType === 'ACORN' ? 'KOI' : 'ACORN';
+    ChiptuneAudio.playUiBlip(true);
+    spawnProjectileAtCraterRim();
+    updatePowerBarUI();
+  } else {
+    toggleGlobalViewMode();
+  }
+}
+
+function tossProjectileOverCraterRim(lockedPower, lockedAngleDeg) {
+  gamePhase = 'ROLLING';
+  powerTapStep = 0;
+  macaqueFlickTimer = 1.0;
+
+  ChiptuneAudio.playMacaqueFlick(lockedPower);
+
+  const isKoi = activeProjectileType === 'KOI';
+  const rad = (lockedAngleDeg * Math.PI) / 180;
+  const tossSpd =
+    (TUNING.MIN_TOSS_SPEED + lockedPower * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
+    (isKoi ? TUNING.KOI_TOSS_MULT : TUNING.ACORN_TOSS_MULT);
+
+  const vx = Math.cos(rad) * tossSpd * 1.12;
+  const vy = -Math.sin(rad) * tossSpd * 0.90;
+
+  Body.setStatic(projectileBody, false);
+  Body.setVelocity(projectileBody, { x: vx, y: vy });
+
+  if (isKoi) {
+    Body.setAngle(projectileBody, -rad * 0.6);
+    Body.setAngularVelocity(projectileBody, 0.08);
+  } else {
+    // Steep tosses impart noticeable wobble to the Giant Acorn!
+    const steepWobble = lockedAngleDeg > 34 ? 0.34 : 0.14;
+    Body.setAngularVelocity(projectileBody, steepWobble);
+  }
+
+  prevProjX = projectileBody.position.x;
+  shakeAmount = 5 + lockedPower * 4;
+  updatePowerBarUI();
+}
+
+// ============================================================================
+// COLLISION LISTENERS (TORII CROSSBEAM, BRONZE GONG, ZEN MONK & SAKURA TREES)
+// ============================================================================
+function spawnAshOrSnowBurst(x, y, count = 6, maxSpd = 3.5) {
+  const ashFrac = getSlopeFraction(x);
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI * Math.random();
+    const s = 1.2 + Math.random() * maxSpd;
+    const isAsh = Math.random() < ashFrac;
+    dustParticles.push({
+      x,
+      y,
+      vx: Math.cos(a) * s + (projectileBody && gamePhase === 'ROLLING' ? projectileBody.velocity.x * 0.15 : 0),
+      vy: Math.sin(a) * s - 1.4,
+      sz: 3 + Math.floor(Math.random() * 4),
+      col: isAsh
+        ? (i % 2 === 0 ? PAL.ASH_LIGHT : PAL.ASH_MID)
+        : (i % 2 === 0 ? PAL.SNOW_HI : PAL.SNOW_MID),
+      life: 20 + Math.floor(Math.random() * 18),
+      isPetal: false
+    });
+  }
+}
+
+Events.on(engine, 'collisionActive', (event) => {
+  if (!projectileBody || gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  for (const pair of event.pairs) {
+    const a = pair.bodyA.parent || pair.bodyA;
+    const b = pair.bodyB.parent || pair.bodyB;
+    if (
+      (a === projectileBody && (b.label === 'snowGround' || b.label === 'oppositeSlope')) ||
+      (b === projectileBody && (a.label === 'snowGround' || a.label === 'oppositeSlope'))
+    ) {
+      onGroundFrames = 8;
+      break;
+    }
+  }
+});
+
+Events.on(engine, 'collisionStart', (event) => {
+  if (gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  for (const pair of event.pairs) {
+    const a = pair.bodyA.parent || pair.bodyA;
+    const b = pair.bodyB.parent || pair.bodyB;
+    if (a !== projectileBody && b !== projectileBody) continue;
+
+    const other = a === projectileBody ? b : a;
+    const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
+
+    // 1. High shot blocked by Vermilion Torii Gate top crossbeam!
+    if (other.label === 'toriiCrossbeam') {
+      toriiGate.blocked = true;
+      document.getElementById('hudToriiStatus').textContent = 'BLOCKED!';
+      ChiptuneAudio.playToriiWoodHit(spd);
+      shakeAmount = Math.max(shakeAmount, 9);
+      spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 12, 4.5);
+    }
+
+    // 2. Threaded under Torii Gate & struck Hanging Bronze Gong!
+    if (other.label === 'bronzeGong') {
+      triggerGongRing(spd);
+    }
+
+    // 3. Direct contact with Meditating Zen Monk -> Non-ragdoll startle!
+    if (other.label === 'zenMonk') {
+      triggerZenMonkStartle();
+    }
+
+    // 4. Sakura Cherry Blossom Tree backstop -> Pink petal burst!
+    if (other.label === 'sakuraTree') {
+      const treeObj = shrineScenery.find((s) => s.body === other);
+      if (treeObj) burstSakuraTree(treeObj);
+    }
+  }
+});
+
+// ============================================================================
+// KEYBOARD, BUTTON & CABINET CONTROLS
+// ============================================================================
+const dpadHoldTimers = { left: 0, right: 0 };
+
+function pulseCabinetDpad(dir) {
+  keys[dir] = true;
+  clearTimeout(dpadHoldTimers[dir]);
+  dpadHoldTimers[dir] = setTimeout(() => { keys[dir] = false; }, 145);
+}
+
+window.addEventListener('keydown', (e) => {
+  ChiptuneAudio.ensureStarted();
+  const k = e.key.toLowerCase();
+
+  if (menuModalOpen) {
+    if (e.key === 'ArrowLeft' || k === 'a' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      menuSelectionIndex = 0;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (e.key === 'ArrowRight' || k === 'd' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      menuSelectionIndex = 1;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (k === 'x' || e.code === 'Space' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) confirmMenuModalSelection();
+    } else if (k === 'z' || e.key === 'Escape') {
+      e.preventDefault();
+      closeMenuModal();
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowLeft' || k === 'a') {
+    keys.left = true;
+  } else if (e.key === 'ArrowRight' || k === 'd') {
+    keys.right = true;
+  } else if (k === 'x' || e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) handleButtonA();
+  } else if (k === 'z') {
+    e.preventDefault();
+    if (!e.repeat) handleButtonB();
+  } else if (k === 'v') {
+    e.preventDefault();
+    if (!e.repeat) toggleGlobalViewMode();
+  } else if (k === 'c') {
+    e.preventDefault();
+    if (!e.repeat) toggleChecklistPopover();
+  } else if (k === 'm') {
+    e.preventDefault();
+    if (!e.repeat) ChiptuneAudio.toggleMute();
+  } else if (k === 'r') {
+    ChiptuneAudio.playUiBlip(false);
+    resetRun(false);
+  } else if (e.key === 'Escape') {
+    openMenuModal();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowLeft' || k === 'a') keys.left = false;
+  else if (e.key === 'ArrowRight' || k === 'd') keys.right = false;
+});
+
+window.addEventListener('message', (event) => {
+  ChiptuneAudio.ensureStarted();
+  const cmd = event.data;
+  if (menuModalOpen) {
+    if (cmd === 'DPAD_LEFT' || cmd === 'DPAD_LEFT_PRESS' || cmd === 'DPAD_UP' || cmd === 'DPAD_UP_PRESS') {
+      menuSelectionIndex = 0;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (cmd === 'DPAD_RIGHT' || cmd === 'DPAD_RIGHT_PRESS' || cmd === 'DPAD_DOWN' || cmd === 'DPAD_DOWN_PRESS') {
+      menuSelectionIndex = 1;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (cmd === 'BUTTON_A' || cmd === 'A_BUTTON' || cmd === 'BUTTON_A_PRESS') {
+      confirmMenuModalSelection();
+    } else if (cmd === 'BUTTON_B' || cmd === 'B_BUTTON' || cmd === 'BUTTON_B_PRESS') {
+      closeMenuModal();
+    }
+    return;
+  }
+
+  if (cmd === 'BUTTON_A' || cmd === 'A_BUTTON' || cmd === 'BUTTON_A_PRESS') handleButtonA();
+  else if (cmd === 'BUTTON_B' || cmd === 'B_BUTTON' || cmd === 'BUTTON_B_PRESS') handleButtonB();
+  else if (cmd === 'DPAD_LEFT' || cmd === 'DPAD_LEFT_PRESS') pulseCabinetDpad('left');
+  else if (cmd === 'DPAD_RIGHT' || cmd === 'DPAD_RIGHT_PRESS') pulseCabinetDpad('right');
+  else if (cmd === 'DPAD_LEFT_RELEASE') keys.left = false;
+  else if (cmd === 'DPAD_RIGHT_RELEASE') keys.right = false;
+});
+
+window.addEventListener('pointerdown', () => {
+  ChiptuneAudio.ensureStarted();
+}, { once: true });
+
+document.getElementById('btnMenu').addEventListener('click', openMenuModal);
+document.getElementById('btnReset').addEventListener('click', () => {
+  ChiptuneAudio.playUiBlip(false);
+  resetRun(false);
+});
+document.getElementById('btnViewToggle').addEventListener('click', toggleGlobalViewMode);
+document.getElementById('btnAudioToggle').addEventListener('click', () => {
+  ChiptuneAudio.toggleMute();
+});
+document.getElementById('btnChecklist').addEventListener('click', toggleChecklistPopover);
+document.getElementById('btnCloseChecklist').addEventListener('click', toggleChecklistPopover);
+document.getElementById('choiceYes').addEventListener('click', () => {
+  menuSelectionIndex = 0;
+  confirmMenuModalSelection();
+});
+document.getElementById('choiceNo').addEventListener('click', () => {
+  menuSelectionIndex = 1;
+  confirmMenuModalSelection();
+});
+
+// ============================================================================
+// AMBIENT STEAM, SAKURA PETALS, GONG RINGS & ZEN MONK STARTLE SIMULATION
+// ============================================================================
+let steamSpawnAccum = 0;
+
+function updateAmbientAndShrineEffects(dt) {
+  // Crater Hot Spring rising steam puffs
+  steamSpawnAccum += dt;
+  if (steamSpawnAccum >= 0.22) {
+    steamSpawnAccum = 0;
+    steamPuffs.push({
+      x: TUNING.CLIFF_LIP_X - 85 + (Math.random() - 0.5) * 44,
+      y: TUNING.CLIFF_TOP_Y - 2,
+      vx: 3 + Math.random() * 4,
+      vy: -14 - Math.random() * 7,
+      sz: 4 + Math.random() * 3,
+      life: 1.9,
+      maxLife: 1.9
+    });
+  }
+
+  for (let i = steamPuffs.length - 1; i >= 0; i--) {
+    const st = steamPuffs[i];
+    st.x += st.vx * dt;
+    st.y += st.vy * dt;
+    st.sz += 3.2 * dt;
+    st.life -= dt;
+    if (st.life <= 0) steamPuffs.splice(i, 1);
+  }
+
+  // Drifting cherry blossom petals
+  for (const pt of sakuraPetals) {
+    pt.y += pt.vy * dt;
+    pt.x += (pt.vx + Math.sin(pt.swayPhase) * 0.04) * dt;
+    pt.swayPhase += dt * 2.8;
+    if (pt.y > 1) { pt.y = 0; pt.x = Math.random(); }
+    if (pt.x < 0) pt.x += 1;
+    if (pt.x > 1) pt.x -= 1;
+  }
+
+  // Bronze Gong pendulum swing & expanding golden soundwave rings
+  if (bronzeGong) {
+    const springForce = -14.0 * bronzeGong.swingAngle;
+    bronzeGong.swingVel = (bronzeGong.swingVel + springForce * dt) * Math.pow(0.28, dt);
+    bronzeGong.swingAngle += bronzeGong.swingVel * dt;
+
+    for (let i = bronzeGong.rings.length - 1; i >= 0; i--) {
+      const rg = bronzeGong.rings[i];
+      rg.r += rg.speed * dt;
+      rg.alpha = Math.max(0, 1 - rg.r / rg.maxR);
+      if (rg.r >= rg.maxR) bronzeGong.rings.splice(i, 1);
+    }
+  }
+
+  // Zen Monk Non-Ragdoll Startle Reaction -> Looks up toward Mt. Fuji summit -> Settles & restarts level!
+  if (zenMonk) {
+    for (let i = zenMonk.shockwaves.length - 1; i >= 0; i--) {
+      const sw = zenMonk.shockwaves[i];
+      sw.r += sw.speed * dt;
+      sw.alpha = Math.max(0, 1 - sw.r / sw.maxR);
+      if (sw.r >= sw.maxR) zenMonk.shockwaves.splice(i, 1);
+    }
+
+    if (zenMonk.startled) {
+      zenMonk.alertTimer += dt;
+
+      // Kasa conical straw hat pops up and settles back onto his head
+      zenMonk.kasaVelY += 18.0 * dt;
+      zenMonk.kasaOffsetY = Math.min(0, zenMonk.kasaOffsetY + zenMonk.kasaVelY * dt * 12);
+      if (zenMonk.kasaOffsetY >= 0 && zenMonk.kasaVelY > 0) {
+        zenMonk.kasaOffsetY = 0;
+        zenMonk.kasaVelY = 0;
+      }
+
+      // Tilt/turn his smooth blank head upward toward Mt. Fuji's summit, then settle back into Zen pose
+      const halfDur = TUNING.MONK_ALERT_HOLD_SEC * 0.65;
+      if (zenMonk.alertTimer < halfDur) {
+        zenMonk.headTilt += (-0.42 - zenMonk.headTilt) * Math.min(1, dt * 9.0);
+        zenMonk.kasaAngle = zenMonk.headTilt * 1.15;
+      } else {
+        zenMonk.headTilt += (0 - zenMonk.headTilt) * Math.min(1, dt * 6.5);
+        zenMonk.kasaAngle = zenMonk.headTilt;
+        document.getElementById('hudMonkState').textContent = 'SETTLING';
+        document.getElementById('hudKasaState').textContent = 'ON HEAD';
+      }
+
+      if (zenMonk.alertTimer >= TUNING.MONK_ALERT_HOLD_SEC) {
+        resetRun(false);
+      }
+    }
+  }
+}
+
+function updateBarnRevealCutscene(dt) {
+  cutsceneElapsed += dt;
+  updateAmbientAndShrineEffects(dt);
+
+  ChiptuneAudio.updateContinuous({
+    isWideShot: true,
+    inCutscene: true,
+    onGround: false,
+    speed: 0,
+    airSpeed: 4,
+    ashFrac: 0,
+    isKoi: false
+  });
+
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const wideShot = getMountainWideShot(pw, ph);
+
+  const t0 = TUNING.INTRO_BLACK_PAUSE_SEC;
+  const t1 = t0 + TUNING.INTRO_BARN_WIPE_SEC;
+  const t2 = t1 + TUNING.INTRO_TOP_HOLD_SEC;
+  const t3 = t2 + TUNING.INTRO_SUMMIT_ZOOM_SEC;
+
+  if (cutsceneElapsed < t0) {
+    barnWipeCoverEnd = 1.0;
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t1) {
+    const rawWipe = (cutsceneElapsed - t0) / TUNING.INTRO_BARN_WIPE_SEC;
+    const smoothWipe = 0.5 - 0.5 * Math.cos(Math.PI * rawWipe);
+    barnWipeCoverEnd = Math.max(0, 1.0 - smoothWipe);
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t2) {
+    barnWipeCoverEnd = 0.0;
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t3) {
+    barnWipeCoverEnd = 0.0;
+    const rawZ = (cutsceneElapsed - t2) / TUNING.INTRO_SUMMIT_ZOOM_SEC;
+    const easeZ = rawZ < 0.5
+      ? 4 * rawZ * rawZ * rawZ
+      : 1 - Math.pow(-2 * rawZ + 2, 3) / 2;
+
+    const targetX = TUNING.CLIFF_LIP_X + 95;
+    const targetY = TUNING.CLIFF_TOP_Y - 10;
+    mountainCam.x = wideShot.x + (targetX - wideShot.x) * easeZ;
+    mountainCam.y = wideShot.y + (targetY - wideShot.y) * easeZ;
+    mountainCam.zoom = wideShot.zoom + (TUNING.ZOOM_SUMMIT - wideShot.zoom) * easeZ;
+  } else {
+    barnWipeCoverEnd = 0.0;
+    mountainCam.x = TUNING.CLIFF_LIP_X + 95;
+    mountainCam.y = TUNING.CLIFF_TOP_Y - 10;
+    mountainCam.zoom = TUNING.ZOOM_SUMMIT;
+    gamePhase = 'AIM';
+    document.getElementById('topHud').classList.remove('cutscene-hide');
+    updatePowerBarUI();
+  }
+}
+
+function updateSimulation(dt) {
+  if (gamePhase === 'CUTSCENE') {
+    updateBarnRevealCutscene(dt);
+    return;
+  }
+
+  if (menuModalOpen) return;
+
+  if (
+    gamePhase === 'ROLLING' &&
+    projectileBody &&
+    projectileBody.position.x >= SLOWMO_TRIGGER_X
+  ) {
+    gamePhase = 'SHRINE_LOCK';
+    document.getElementById('subHudBar').classList.add('pip-active');
+    syncSwappablePipClasses();
+  }
+
+  const targetScale =
+    gamePhase === 'SHRINE_LOCK'
+      ? (zenMonk && zenMonk.startled ? TUNING.SLOWMO_SHRINE_SCALE : TUNING.SLOWMO_APPROACH_SCALE)
+      : 1.0;
+  slowMoScale += (targetScale - slowMoScale) * Math.min(1, dt * TUNING.SLOWMO_SMOOTH_RATE);
+  engine.timing.timeScale = slowMoScale;
+
+  const simDt = dt * slowMoScale;
+  const simFrameFactor = simDt * 60;
+
+  updateAmbientAndShrineEffects(dt);
+
+  for (const cl of farClouds) {
+    cl.x = (cl.x + cl.spd * simDt) % 2400;
+  }
+
+  if (gamePhase === 'AIM') {
+    // Oscillate launch angle continuously so Tap 2 locks both Power & Angle!
+    oscillatingAngleDeg += angleSweepDir * TUNING.ANGLE_SWEEP_SPEED * dt;
+    if (oscillatingAngleDeg >= TUNING.ANGLE_MAX_DEG) {
+      oscillatingAngleDeg = TUNING.ANGLE_MAX_DEG;
+      angleSweepDir = -1;
+    } else if (oscillatingAngleDeg <= TUNING.ANGLE_MIN_DEG) {
+      oscillatingAngleDeg = TUNING.ANGLE_MIN_DEG;
+      angleSweepDir = 1;
+    }
+
+    if (powerTapStep === 1) {
+      macaqueRiseFrac = Math.min(1.0, macaqueRiseFrac + dt * 4.5);
+      raisingPower = Math.min(1.0, raisingPower + TUNING.POWER_RAISE_SPEED * dt);
+      if (raisingPower >= 1.0) {
+        tossProjectileOverCraterRim(1.0, oscillatingAngleDeg);
+      }
+    } else {
+      macaqueRiseFrac = Math.max(0, macaqueRiseFrac - dt * 3.5);
+    }
+    updatePowerBarUI();
+  } else {
+    if (macaqueFlickTimer > 0) {
+      macaqueFlickTimer = Math.max(0, macaqueFlickTimer - simDt);
+      if (macaqueFlickTimer === 0) macaqueRiseFrac = 0;
+    }
+
+    if (projectileBody && !projectileBody.isStatic) {
+      const bx = projectileBody.position.x;
+      const ashFrac = getSlopeFraction(bx);
+
+      // Left/Right downhill spin & flop control
+      if (keys.right) {
+        Body.setVelocity(projectileBody, {
+          x: projectileBody.velocity.x + TUNING.DOWNHILL_SPIN_ACCEL * 12 * simFrameFactor * 0.04,
+          y: projectileBody.velocity.y
+        });
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity + 0.015 * simTimeScale);
+      }
+      if (keys.left) {
+        Body.setVelocity(projectileBody, {
+          x: Math.max(3, projectileBody.velocity.x - TUNING.DOWNHILL_SPIN_ACCEL * 10 * simFrameFactor * 0.03),
+          y: projectileBody.velocity.y
+        });
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity - 0.015 * simTimeScale);
+      }
+
+      // Live Koi Fish periodic upward/forward "flop" impulses whenever touching the ground!
+      if (activeProjectileType === 'KOI') {
+        if (onGroundFrames > 0) {
+          koiFlopTimer += simDt;
+          if (koiFlopTimer >= TUNING.KOI_FLOP_INTERVAL_SEC) {
+            koiFlopTimer = 0;
+            ChiptuneAudio.playKoiFlop();
+            Body.setVelocity(projectileBody, {
+              x: projectileBody.velocity.x + TUNING.KOI_FLOP_IMPULSE_X,
+              y: TUNING.KOI_FLOP_IMPULSE_Y
+            });
+            Body.setAngularVelocity(projectileBody, (Math.random() - 0.35) * 0.45);
+            spawnAshOrSnowBurst(bx, projectileBody.position.y + 4, 4, 2.8);
+          }
+        } else {
+          koiFlopTimer = TUNING.KOI_FLOP_INTERVAL_SEC * 0.7;
+        }
+      } else {
+        // Giant Acorn: slightly grippier volcanic ash near base + natural belly roll
+        if (onGroundFrames > 0) {
+          const ashDrag = 1 - ashFrac * 0.004 * simFrameFactor;
+          Body.setVelocity(projectileBody, {
+            x: projectileBody.velocity.x * ashDrag,
+            y: projectileBody.velocity.y
+          });
+          const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
+          // Smooth rolling on its belly with subtle wobble if launched steeply
+          Body.setAngularVelocity(projectileBody, Math.max(0.06, spd / 16));
+        }
+      }
+    }
+
+    // Single lockstep physics step per rendered frame capped just under 16.667 ms
+    Engine.update(engine, Math.min(dt * 1000, 16.66));
+    enforceAntiClippingFloorGuard();
+
+    if (projectileBody) {
+      const dxRolled = Math.max(0, projectileBody.position.x - prevProjX);
+      prevProjX = projectileBody.position.x;
+
+      if (onGroundFrames > 0) {
+        onGroundFrames--;
+        if (dxRolled > 0.05 && Math.random() < 0.42 * simTimeScale) {
+          spawnAshOrSnowBurst(projectileBody.position.x - 6, projectileBody.position.y + projHalfHeight, 2, 2.8);
+        }
+      }
+
+      // Sweep proximity checks for Bronze Gong, Zen Monk & Sakura Trees
+      const px = projectileBody.position.x;
+      const py = projectileBody.position.y;
+      const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
+
+      if (bronzeGong && !bronzeGong.rung) {
+        if (Math.hypot(px - bronzeGong.x, py - bronzeGong.y) <= bronzeGong.radius + projHalfHeight + 8) {
+          triggerGongRing(spd);
+        }
+      }
+
+      if (zenMonk && !zenMonk.startled) {
+        if (Math.hypot(px - zenMonk.x, py - (zenMonk.groundY - 26)) <= projHalfHeight + 24) {
+          triggerZenMonkStartle();
+        }
+      }
+
+      for (const obj of shrineScenery) {
+        if (!obj.isSakuraTree || obj.blossomsBurst) continue;
+        if (Math.abs(px - obj.x) <= obj.w * 0.42 + projHalfHeight && py >= obj.baseY - obj.h) {
+          burstSakuraTree(obj);
+        }
+      }
+
+      const slopeM = Math.max(
+        0,
+        Math.round(Math.min(FLAT_START_X, px) - TUNING.CLIFF_LIP_X) / TUNING.PIXELS_PER_METER
+      );
+      if (slopeM > maxSlopeDistMeters) maxSlopeDistMeters = Math.round(slopeM);
+
+      const pct = Math.min(100, Math.max(0, Math.round(((px - TUNING.CLIFF_LIP_X) / (MONK_X - TUNING.CLIFF_LIP_X)) * 100)));
+      document.getElementById('hudRadarPct').textContent = `${pct}%`;
+    }
+  }
+
+  for (let i = dustParticles.length - 1; i >= 0; i--) {
+    const pt = dustParticles[i];
+    pt.x += pt.vx * simFrameFactor;
+    pt.y += pt.vy * simFrameFactor;
+    pt.vy += (pt.isPetal ? 0.08 : 0.34) * simFrameFactor;
+    pt.life -= simFrameFactor;
+    if (pt.life <= 0) dustParticles.splice(i, 1);
+  }
+
+  if (shakeAmount > 0) {
+    shakeAmount = Math.max(0, shakeAmount - 0.55 * (0.45 + 0.55 * simTimeScale));
+  }
+
+  // Camera Framing
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+
+  if (wideViewMode) {
+    const targetWide =
+      gamePhase === 'SHRINE_LOCK'
+        ? getShrineArenaWideShot(pw, ph)
+        : getMountainWideShot(pw, ph);
+    mountainCam.x += (targetWide.x - mountainCam.x) * TUNING.CAMERA_LERP_WIDESHOT;
+    mountainCam.y += (targetWide.y - mountainCam.y) * TUNING.CAMERA_LERP_WIDESHOT;
+    mountainCam.zoom += (targetWide.zoom - mountainCam.zoom) * TUNING.CAMERA_LERP_WIDESHOT;
+  } else {
+    if (gamePhase === 'SHRINE_LOCK') {
+      const targetCenterX = (TORII_X + MONK_X) * 0.5 + 15;
+      const targetCenterY = getFlatFloorY() - 48;
+      mountainCam.x += (targetCenterX - mountainCam.x) * TUNING.CAMERA_LERP_SHRINE;
+      mountainCam.y += (targetCenterY - mountainCam.y) * TUNING.CAMERA_LERP_SHRINE;
+      mountainCam.zoom += (TUNING.ZOOM_SHRINE_LOCK - mountainCam.zoom) * 0.10;
+    } else if (projectileBody) {
+      const leadX = gamePhase === 'ROLLING' ? projectileBody.velocity.x * 8 + 18 : 95;
+      const leadY = gamePhase === 'ROLLING' ? projectileBody.velocity.y * 3.5 - 6 : -10;
+      mountainCam.x += (projectileBody.position.x + leadX - mountainCam.x) * TUNING.CAMERA_LERP_BALL;
+      mountainCam.y += (projectileBody.position.y + leadY - mountainCam.y) * TUNING.CAMERA_LERP_BALL;
+      mountainCam.zoom += (TUNING.ZOOM_SUMMIT - mountainCam.zoom) * 0.08;
+    }
+  }
+
+  const spd = projectileBody ? Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y) : 0;
+  document.getElementById('hudSpeed').textContent = `${(spd * 2.35).toFixed(1)} mph`;
+  document.getElementById('hudDist').textContent = `${maxSlopeDistMeters} m`;
+
+  const activeCam = getMainScreenCamera();
+  const isWideActive = wideViewMode || activeCam.zoom < 0.45;
+  const ashFrac = projectileBody ? getSlopeFraction(projectileBody.position.x) : 0;
+
+  ChiptuneAudio.updateContinuous({
+    isWideShot: isWideActive,
+    inCutscene: false,
+    onGround: onGroundFrames > 0 && gamePhase !== 'AIM',
+    speed: spd,
+    airSpeed: spd,
+    ashFrac,
+    isKoi: activeProjectileType === 'KOI'
+  });
+}
+
+// ============================================================================
+// 16/32-BIT SNES RENDERING ENGINE — MT. FUJI DAWN, ONSEN MACAQUE & SHRINE
+// ============================================================================
+function px(g, x, y, w, h, col) {
+  g.fillStyle = col;
+  g.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));
+}
+
+function drawMtFujiDawnSkyAndParallax(g, w, h, cObj) {
+  const b1 = Math.floor(h * 0.22);
+  const b2 = Math.floor(h * 0.44);
+  const b3 = Math.floor(h * 0.66);
+  const b4 = Math.floor(h * 0.84);
+
+  px(g, 0, 0, w, b1, PAL.SKY_TOP);
+  px(g, 0, b1, w, b2 - b1, PAL.SKY_UPPER);
+  px(g, 0, b2, w, b3 - b2, PAL.SKY_MID);
+  px(g, 0, b3, w, b4 - b3, PAL.SKY_CORAL);
+  px(g, 0, b4, w, h - b4 + 2, PAL.SKY_GOLD);
+
+  // Dawn sun disc glowing behind Mt. Fuji's eastern shoulder
+  const sunX = w * 0.68 - cObj.x * 0.015;
+  const sunY = h * 0.64;
+  px(g, sunX - 24, sunY - 24, 48, 48, 'rgba(255, 224, 150, 0.28)');
+  px(g, sunX - 16, sunY - 16, 32, 32, '#ffe89e');
+
+  // Symmetrical Mt. Fuji Stratovolcano Silhouette in Parallax Background
+  const fujiCenterX = w * 0.56 - cObj.x * 0.04;
+  const fujiTopY = h * 0.28;
+  const fujiHeight = h * 0.64;
+  const steps = 42;
+
+  for (let s = 0; s < steps; s++) {
+    const t = s / steps;
+    const ry = fujiTopY + t * fujiHeight;
+    const rh = fujiHeight / steps + 1.5;
+    // Concave volcanic skirt curve widening exponentially toward the foothills
+    const halfSpan = (0.06 + Math.pow(t, 1.38) * 0.52) * w;
+
+    if (t < 0.34) {
+      // Snow-dipped summit crown with jagged snow fingers
+      const snowFinger = Math.sin(s * 1.9) * 6;
+      px(g, fujiCenterX - halfSpan, ry, halfSpan * 0.85 + snowFinger, rh, PAL.FUJI_SNOW_HI);
+      px(g, fujiCenterX - halfSpan * 0.15 + snowFinger, ry, halfSpan * 1.15 - snowFinger, rh, PAL.FUJI_SNOW_SHADE);
+    } else {
+      px(g, fujiCenterX - halfSpan, ry, halfSpan * 0.72, rh, PAL.FUJI_BASALT);
+      px(g, fujiCenterX - halfSpan * 0.28, ry, halfSpan * 1.28, rh, PAL.FUJI_SHADOW);
+    }
+  }
+
+  // Misty Japanese Foothills Layer
+  for (let m = 0; m < 10; m++) {
+    const mx = ((m * 240 - cObj.x * 0.12) % (w + 260) + (w + 260)) % (w + 260) - 130;
+    const my = h * 0.76 + (m % 2) * 10;
+    px(g, mx, my, 190, h - my, m % 2 === 0 ? PAL.FOOTHILL_MID : PAL.FOOTHILL_DARK);
+  }
+}
+
+function findTerrainIndexForX(worldX) {
+  let lo = 0;
+  let hi = terrainPts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (terrainPts[mid].x < worldX) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+// Concave Snow-to-Ash Slope Rendering
+function drawSnowToAshSlope(g, w, h, cObj, isMicro = false) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const minWorldX = cObj.x - (w * 0.68) / z;
+  const maxWorldX = cObj.x + (w * 0.68) / z;
+  const startIdx = Math.max(0, findTerrainIndexForX(minWorldX) - 3);
+  const endIdx = Math.min(terrainPts.length - 1, findTerrainIndexForX(maxWorldX) + 3);
+  if (endIdx <= startIdx) return;
+
+  g.save();
+  g.beginPath();
+  for (let i = startIdx; i <= endIdx; i++) {
+    const sx = (terrainPts[i].x - cObj.x) * z + cx;
+    const sy = (terrainPts[i].y - cObj.y) * z + cy;
+    if (i === startIdx) g.moveTo(sx, sy);
+    else g.lineTo(sx, sy);
+  }
+  const rightScreenX = (terrainPts[endIdx].x - cObj.x) * z + cx + 180;
+  const leftScreenX = (terrainPts[startIdx].x - cObj.x) * z + cx;
+  const bottomY = h + 220;
+  g.lineTo(rightScreenX, bottomY);
+  g.lineTo(leftScreenX, bottomY);
+  g.closePath();
+  g.clip();
+
+  px(g, leftScreenX - 8, -320, rightScreenX - leftScreenX + 196, bottomY + 340, PAL.BASALT_VOID);
+
+  if (!isMicro) {
+    const strata = [
+      { offset: 22, thick: 22, col: PAL.ASH_DARK },
+      { offset: 44, thick: 26, col: PAL.ASH_MID },
+      { offset: 70, thick: 32, col: PAL.ASH_DARK }
+    ];
+    for (const layer of strata) {
+      g.beginPath();
+      for (let i = startIdx; i <= endIdx; i++) {
+        const wobble = Math.sin(i * 0.35 + layer.offset) * 4;
+        const sx = (terrainPts[i].x - cObj.x) * z + cx;
+        const sy = (terrainPts[i].y + layer.offset + wobble - cObj.y) * z + cy;
+        if (i === startIdx) g.moveTo(sx, sy);
+        else g.lineTo(sx, sy);
+      }
+      for (let i = endIdx; i >= startIdx; i--) {
+        const wobble = Math.sin(i * 0.35 + layer.offset) * 4;
+        const sx = (terrainPts[i].x - cObj.x) * z + cx;
+        const sy = (terrainPts[i].y + layer.offset + layer.thick + wobble - cObj.y) * z + cy;
+        g.lineTo(sx, sy);
+      }
+      g.closePath();
+      g.fillStyle = layer.col;
+      g.fill();
+    }
+  }
+
+  // Top Crust Transition: Steep White/Lavender Snow Crust at Summit -> Dark Gray Volcanic Ash toward Base!
+  const crustThick = Math.max(7, 20 * z);
+  for (let i = startIdx; i < endIdx; i++) {
+    const p1 = terrainPts[i];
+    const p2 = terrainPts[i + 1];
+    const frac = getSlopeFraction(p1.x);
+    const sx1 = (p1.x - cObj.x) * z + cx;
+    const sy1 = (p1.y - cObj.y) * z + cy;
+    const sx2 = (p2.x - cObj.x) * z + cx;
+    const sy2 = (p2.y - cObj.y) * z + cy;
+    const segW = Math.max(2, sx2 - sx1 + 1);
+    const segY = Math.min(sy1, sy2);
+
+    // Dithered transition between snow crust (frac < 0.55) and volcanic ash (frac >= 0.55)
+    const isAsh = frac > 0.58 || (frac > 0.42 && (i % 2 === 0));
+    const topCol = isAsh ? PAL.ASH_LIGHT : PAL.SNOW_HI;
+    const subCol = isAsh ? PAL.ASH_MID : PAL.SNOW_SHADE;
+
+    px(g, sx1, segY, segW, crustThick * 0.45, topCol);
+    px(g, sx1, segY + crustThick * 0.45, segW, crustThick * 0.55, subCol);
+  }
+
+  g.restore();
+}
+
+// Steaming Natural Crater Hot Spring (Onsen) & Japanese Macaque (Snow Monkey) with Folded White Towel!
+function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const lipX = (TUNING.CLIFF_LIP_X - cam.x) * z + cx;
+  const topY = (TUNING.CLIFF_TOP_Y - cam.y) * z + cy;
+  const backX = (TUNING.CLIFF_LIP_X - 360 - cam.x) * z + cx;
+  const undercutX = (TUNING.SLOPE_ORIGIN_X - cam.x) * z + cx;
+  const undercutY = (TUNING.SLOPE_ORIGIN_Y - cam.y) * z + cy;
+
+  if (lipX < -160 || backX > w + 160) return;
+
+  // Dark Basalt Crater Rim
+  g.save();
+  g.beginPath();
+  g.moveTo(backX, topY - 40 * z);
+  g.lineTo(lipX - 150 * z, topY - 26 * z);
+  g.lineTo(lipX - 125 * z, topY);
+  g.lineTo(lipX, topY);
+  g.lineTo(lipX - 14 * z, topY + 28 * z);
+  g.lineTo(undercutX + 10 * z, undercutY - 12 * z);
+  g.lineTo(backX, h + 120);
+  g.closePath();
+  g.clip();
+  px(g, backX, topY - 50 * z, lipX - backX + 20, h + 200, PAL.BASALT_VOID);
+  px(g, backX, topY, lipX - backX, 14 * z, PAL.ASH_MID);
+  g.restore();
+
+  // Snow Rim Accents along Crater Edge
+  px(g, lipX - 140 * z, topY - 4 * z, 28 * z, 6 * z, PAL.SNOW_HI);
+  px(g, lipX - 42 * z, topY - 3 * z, 44 * z, 6 * z, PAL.SNOW_HI);
+
+  // Turquoise Crater Hot Spring Pool (Onsen)
+  const poolX = lipX - 116 * z;
+  const poolW = 76 * z;
+  const poolY = topY - 1 * z;
+  px(g, poolX, poolY, poolW, 12 * z, PAL.ONSEN_WATER_DEEP);
+  px(g, poolX + 3 * z, poolY, poolW - 6 * z, 7 * z, PAL.ONSEN_WATER_MID);
+  px(g, poolX + 6 * z, poolY, poolW - 12 * z, 3 * z, PAL.ONSEN_WATER_HI);
+
+  // Japanese Macaque (Snow Monkey) soaking neck-deep -> rises on Tap 1 -> flicks/tosses on Tap 2!
+  const mx = poolX + poolW * 0.52;
+  const riseOffset = macaqueRiseFrac * 22 * z;
+  const flickLean = macaqueFlickTimer > 0 ? 8 * z : 0;
+  const bob = Math.sin(nowMs * 0.004) * 1.5 * z;
+  const my = poolY + 4 * z - riseOffset + bob;
+
+  // Shaggy macaque shoulders/torso (emerges when rising from water)
+  if (macaqueRiseFrac > 0.05) {
+    px(g, mx - 13 * z + flickLean * 0.4, my - 18 * z, 26 * z, 22 * z, PAL.MACAQUE_FUR_MID);
+    px(g, mx - 13 * z + flickLean * 0.4, my - 18 * z, 9 * z, 20 * z, PAL.MACAQUE_FUR_HI);
+    // Flicking arm
+    const armLift = macaqueFlickTimer > 0 ? -12 * z : -4 * z * macaqueRiseFrac;
+    px(g, mx + 9 * z + flickLean, my - 16 * z + armLift, 11 * z, 7 * z, PAL.MACAQUE_FUR_HI);
+  }
+
+  // Macaque Head & Rosy Snow-Monkey Face
+  const headY = my - 26 * z;
+  px(g, mx - 10 * z + flickLean * 0.6, headY - 12 * z, 20 * z, 18 * z, PAL.MACAQUE_FUR_MID);
+  px(g, mx - 10 * z + flickLean * 0.6, headY - 12 * z, 7 * z, 16 * z, PAL.MACAQUE_FUR_HI);
+  px(g, mx - 6 * z + flickLean * 0.6, headY - 7 * z, 13 * z, 11 * z, PAL.MACAQUE_FACE);
+  // Calm closed/happy eyes while soaking, wide alert eyes when tossing!
+  px(g, mx - 3 * z + flickLean * 0.6, headY - 4 * z, 2.5 * z, 2 * z, PAL.CHARCOAL);
+  px(g, mx + 3 * z + flickLean * 0.6, headY - 4 * z, 2.5 * z, 2 * z, PAL.CHARCOAL);
+
+  // Folded White Onsen Towel resting neatly atop the Macaque's head!
+  px(g, mx - 8 * z + flickLean * 0.6, headY - 16 * z, 16 * z, 4.5 * z, PAL.MACAQUE_TOWEL);
+  px(g, mx - 8 * z + flickLean * 0.6, headY - 13 * z, 16 * z, 2 * z, PAL.MACAQUE_TOWEL_SHADE);
+
+  // Re-draw front water rim over lower body so macaque looks genuinely submerged in the hot spring
+  px(g, poolX + 2 * z, poolY + 1 * z, poolW - 4 * z, 5 * z, PAL.ONSEN_WATER_MID);
+  px(g, poolX + 8 * z, poolY + 1 * z, poolW - 16 * z, 2 * z, PAL.ONSEN_WATER_HI);
+
+  // Rising Hot Spring Steam Puffs
+  for (const st of steamPuffs) {
+    const sx = (st.x - cObj.x) * z + cx;
+    const sy = (st.y - cObj.y) * z + cy;
+    const ssz = Math.max(2, st.sz * z);
+    const alpha = Math.max(0.1, (st.life / st.maxLife) * 0.55);
+    px(g, sx - ssz * 0.5, sy - ssz * 0.5, ssz, ssz, `rgba(255, 245, 250, ${alpha.toFixed(2)})`);
+  }
+}
+
+// Render Vermilion Torii Gate, Hanging Bronze Gong, Meditating Zen Monk & Sakura Grove
+function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  // 1. Sakura Cherry Blossom Trees & Mossy Basalt Rocks
+  for (const obj of shrineScenery) {
+    const sx = (obj.x - cObj.x) * z + cx;
+    const sy = (obj.baseY - cObj.y) * z + cy;
+    if (sx < -160 || sx > w + 160) continue;
+
+    if (obj.kind === 'BASALT') {
+      const bw = obj.w * z;
+      const bh = obj.h * z;
+      px(g, sx - bw * 0.5, sy - bh * 0.85, bw, bh * 0.85, PAL.BASALT_VOID);
+      px(g, sx - bw * 0.45, sy - bh * 0.90, bw * 0.90, bh * 0.78, PAL.ASH_DARK);
+      // Lush emerald moss cap on top of basalt rock
+      px(g, sx - bw * 0.38, sy - bh * 0.94, bw * 0.76, Math.max(2, 5 * z), PAL.MOSS_HI);
+      px(g, sx - bw * 0.32, sy - bh * 0.86, bw * 0.64, Math.max(2, 3 * z), PAL.MOSS_DARK);
+    } else if (obj.kind === 'SAKURA') {
+      const tw = obj.w * z;
+      const th = obj.h * z;
+      const trunkW = Math.max(4, tw * 0.18);
+      px(g, sx - trunkW * 0.5, sy - th * 0.45, trunkW, th * 0.45, PAL.SAKURA_TRUNK);
+      // Shaded pink cherry blossom cloud canopy
+      const canopyY = sy - th * 0.68;
+      px(g, sx - tw * 0.48, canopyY - th * 0.24, tw * 0.96, th * 0.44, PAL.SAKURA_DEEP);
+      px(g, sx - tw * 0.42, canopyY - th * 0.28, tw * 0.84, th * 0.36, PAL.SAKURA_MID);
+      px(g, sx - tw * 0.34, canopyY - th * 0.30, tw * 0.58, th * 0.22, PAL.SAKURA_HI);
+    }
+  }
+
+  // 2. Vermilion Torii Gate (Two vertical pillars + overhanging top Kasagi crossbeam)
+  if (toriiGate) {
+    const tx = (toriiGate.x - cObj.x) * z + cx;
+    const ty = (toriiGate.groundY - cObj.y) * z + cy;
+    if (tx > -140 && tx < w + 140) {
+      const gateH = 96 * z;
+      const pillarW = 11 * z;
+      // Back & front vermilion pillars framing the open portal
+      px(g, tx - 14 * z, ty - gateH, pillarW, gateH, PAL.TORII_RED_DARK);
+      px(g, tx + 3 * z, ty - gateH, pillarW, gateH, PAL.TORII_RED_MAIN);
+      px(g, tx + 3 * z, ty - gateH, 4 * z, gateH, PAL.TORII_RED_HI);
+
+      // Lower tie-beam (Nuki) above the 54px clear gap
+      const gapY = ty - toriiGate.gapClearance * z;
+      px(g, tx - 22 * z, gapY - 12 * z, 44 * z, 7 * z, PAL.TORII_RED_MAIN);
+
+      // Overhanging Top Kasagi Crossbeam with dark ridge cap
+      px(g, tx - 28 * z, ty - gateH - 6 * z, 56 * z, 9 * z, PAL.TORII_RED_HI);
+      px(g, tx - 30 * z, ty - gateH - 9 * z, 60 * z, 4 * z, PAL.TORII_CAP_BLK);
+    }
+  }
+
+  // 3. Hanging Bronze Gong suspended on a wooden frame directly behind the Torii Gate opening
+  if (bronzeGong) {
+    const gx = (bronzeGong.x - cObj.x) * z + cx;
+    const gy = (bronzeGong.groundY - cObj.y) * z + cy;
+    if (gx > -140 && gx < w + 140) {
+      const frameH = 72 * z;
+      // Wooden A-frame stand
+      px(g, gx - 18 * z, gy - frameH, 5 * z, frameH, PAL.GONG_FRAME);
+      px(g, gx + 13 * z, gy - frameH, 5 * z, frameH, PAL.GONG_FRAME);
+      px(g, gx - 22 * z, gy - frameH - 3 * z, 44 * z, 6 * z, PAL.GONG_FRAME);
+
+      // Swinging Hanging Bronze Gong Disc
+      const discCenterY = gy - 34 * z;
+      g.save();
+      g.translate(gx, gy - frameH + 3 * z);
+      g.rotate(bronzeGong.swingAngle);
+      // Hanging cords
+      px(g, -6 * z, 0, 2 * z, 18 * z, PAL.TOB_ROPE);
+      px(g, 4 * z, 0, 2 * z, 18 * z, PAL.TOB_ROPE);
+      // Shaded Bronze Gong Disc
+      const gr = bronzeGong.radius * z;
+      px(g, -gr, 16 * z, gr * 2, gr * 2, PAL.GONG_BRONZE_DARK);
+      px(g, -gr * 0.85, 16 * z + gr * 0.15, gr * 1.7, gr * 1.7, PAL.GONG_GOLD_MAIN);
+      px(g, -gr * 0.45, 16 * z + gr * 0.55, gr * 0.9, gr * 0.9, PAL.GONG_GOLD_HI);
+      g.restore();
+
+      // Expanding Golden Soundwave Rings when struck!
+      for (const rg of bronzeGong.rings) {
+        g.save();
+        g.strokeStyle = `rgba(255, 224, 102, ${rg.alpha.toFixed(2)})`;
+        g.lineWidth = Math.max(2, 3 * z);
+        g.beginPath();
+        g.arc(gx, discCenterY, rg.r * z, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+    }
+  }
+
+  // 4. Meditating Zen Monk (Saffron robes, conical Kasa straw hat, smooth blank face, non-ragdoll startle!)
+  if (zenMonk) {
+    const zx = (zenMonk.x - cObj.x) * z + cx;
+    const zy = (zenMonk.groundY - cObj.y) * z + cy;
+    if (zx > -140 && zx < w + 140) {
+      // Slow breathing bob when idle; crisp startle hop when triggered
+      const breathBob = zenMonk.startled ? 0 : Math.sin(nowMs * 0.003) * 1.5 * z;
+      const startleHop = zenMonk.startled && zenMonk.alertTimer < 0.28
+        ? -Math.sin((zenMonk.alertTimer / 0.28) * Math.PI) * 8 * z
+        : 0;
+      const baseY = zy + breathBob + startleHop;
+
+      // Cross-legged seated saffron robe base
+      px(g, zx - 15 * z, baseY - 10 * z, 30 * z, 10 * z, PAL.SAFFRON_SHADE);
+      px(g, zx - 13 * z, baseY - 12 * z, 26 * z, 8 * z, PAL.SAFFRON_MAIN);
+
+      // Upright Zen torso in saffron robes & folded hands
+      px(g, zx - 10 * z, baseY - 30 * z, 20 * z, 20 * z, PAL.SAFFRON_MAIN);
+      px(g, zx - 10 * z, baseY - 30 * z, 7 * z, 19 * z, PAL.SAFFRON_HI);
+      px(g, zx - 5 * z, baseY - 21 * z, 10 * z, 5 * z, PAL.SKIN_HI); // Folded hands in meditation
+
+      // Smooth Blank Face Head (zero facial features — tilts upward toward Mt. Fuji when startled!)
+      g.save();
+      g.translate(zx, baseY - 37 * z);
+      g.rotate(zenMonk.headTilt);
+      px(g, -7 * z, -7 * z, 14 * z, 14 * z, PAL.SKIN_HI);
+      px(g, 2 * z, -7 * z, 5 * z, 14 * z, PAL.SKIN_SHADE);
+      g.restore();
+
+      // Detachable Conical Straw Hat (Kasa)
+      g.save();
+      g.translate(zx, baseY - 45 * z + zenMonk.kasaOffsetY * z);
+      g.rotate(zenMonk.kasaAngle);
+      px(g, -16 * z, 0, 32 * z, 3.5 * z, PAL.KASA_SHADE);
+      px(g, -12 * z, -3 * z, 24 * z, 3.5 * z, PAL.KASA_MAIN);
+      px(g, -7 * z, -6 * z, 14 * z, 3.5 * z, PAL.KASA_HI);
+      px(g, -3 * z, -8 * z, 6 * z, 2.5 * z, PAL.KASA_HI);
+      g.restore();
+
+      // Clear bouncing shockwave ring around the Zen Monk's body
+      for (const sw of zenMonk.shockwaves) {
+        g.save();
+        g.strokeStyle = `rgba(255, 255, 255, ${sw.alpha.toFixed(2)})`;
+        g.lineWidth = Math.max(2, 2.5 * z);
+        g.beginPath();
+        g.arc(zx, baseY - 24 * z, sw.r * z, 0, Math.PI * 2);
+        g.stroke();
+        g.restore();
+      }
+
+      // Bold "!" Alert Icon popping up above the Zen Monk's head when startled!
+      if (zenMonk.startled) {
+        const alertY = baseY - 68 * z + Math.sin(nowMs * 0.025) * 2 * z;
+        px(g, zx - 4 * z, alertY - 14 * z, 8 * z, 18 * z, PAL.BASALT_VOID);
+        px(g, zx - 2.5 * z, alertY - 12 * z, 5 * z, 10 * z, PAL.GOLD);
+        px(g, zx - 2.5 * z, alertY + 0 * z, 5 * z, 3 * z, PAL.TORII_RED_HI);
+      }
+    }
+  }
+}
+
+// Render Giant Acorn (Rounded brown oval nut with dark textured flat cap)
+function drawGiantAcornSprite(g, scale, angle) {
+  g.save();
+  g.rotate(angle);
+  const rx = TUNING.ACORN_RX * scale;
+  const ry = TUNING.ACORN_RY * scale;
+
+  // Rounded brown oval nut body
+  const step = Math.max(1.2, Math.round(2 * scale));
+  for (let py = -ry; py <= ry; py += step) {
+    const ny = py / ry;
+    const span = Math.sqrt(Math.max(0, 1 - ny * ny)) * rx;
+    if (span <= 0.3) continue;
+    px(g, -span, py, span * 2, step, PAL.ACORN_NUT_SHADE);
+    const inner = Math.max(0, span - step);
+    if (inner > 0) {
+      px(g, -inner, py, inner * 2, step, ny < -0.15 ? PAL.ACORN_NUT_HI : PAL.ACORN_NUT_MAIN);
+    }
+  }
+
+  // Dark textured flat acorn cap on left end + stubby stem
+  px(g, -rx - 2 * scale, -ry * 0.92, rx * 0.85, ry * 1.84, PAL.ACORN_CAP_DARK);
+  px(g, -rx - 1 * scale, -ry * 0.82, rx * 0.68, ry * 0.75, PAL.ACORN_CAP_HI);
+  px(g, -rx + 2 * scale, -ry * 0.2, rx * 0.45, ry * 0.9, PAL.ACORN_CAP_MID);
+  px(g, -rx - 5 * scale, -2 * scale, 4 * scale, 4 * scale, PAL.ACORN_CAP_DARK);
+  g.restore();
+}
+
+// Render Live Koi Fish (Orange-and-white sleek curved body with animated tail wiggle)
+function drawLiveKoiSprite(g, scale, angle, nowMs) {
+  g.save();
+  g.rotate(angle);
+
+  const wiggle = Math.sin(nowMs * 0.026) * 3.2 * scale;
+  const len = TUNING.KOI_LENGTH * scale;
+  const h = TUNING.KOI_HEIGHT * scale;
+
+  // Animated tail fin (left)
+  px(g, -len * 0.62, -h * 0.45 + wiggle, len * 0.26, h * 0.9, PAL.KOI_FIN);
+  px(g, -len * 0.56, -h * 0.25 + wiggle * 0.7, len * 0.2, h * 0.5, PAL.KOI_ORANGE);
+
+  // Sleek orange-and-white kohaku koi body
+  px(g, -len * 0.36, -h * 0.5, len * 0.76, h, PAL.KOI_WHITE);
+  px(g, -len * 0.24, -h * 0.5, len * 0.34, h * 0.72, PAL.KOI_ORANGE);
+  px(g, len * 0.16, -h * 0.45, len * 0.22, h * 0.65, PAL.KOI_ORANGE);
+  px(g, -len * 0.10, -h * 0.2, len * 0.18, h * 0.35, PAL.KOI_GOLD);
+
+  // Dorsal & pectoral fins + eye
+  px(g, -len * 0.05, -h * 0.75, len * 0.24, h * 0.28, PAL.KOI_FIN);
+  px(g, len * 0.28, -h * 0.22, 2.5 * scale, 2.5 * scale, PAL.CHARCOAL);
+  g.restore();
+}
+
+function drawActiveProjectile(g, w, h, cObj, nowMs) {
+  if (!projectileBody) return;
+  const z = cObj.zoom;
+  const bx = (projectileBody.position.x - cObj.x) * z + w * 0.5;
+  const by = (projectileBody.position.y - cObj.y) * z + h * 0.46;
+  if (bx < -80 || bx > w + 80 || by < -80 || by > h + 80) return;
+
+  g.save();
+  g.translate(bx, by);
+  if (activeProjectileType === 'KOI') {
+    drawLiveKoiSprite(g, z, projectileBody.angle, nowMs);
+  } else {
+    drawGiantAcornSprite(g, z, projectileBody.angle);
+  }
+  g.restore();
+}
+
+function drawSakuraBarnRevealWipe(g, pw, ph) {
+  if (gamePhase !== 'CUTSCENE' || barnWipeCoverEnd <= 0.001) return;
+
+  const edgePx = Math.floor(barnWipeCoverEnd * pw);
+  const ditherBandPx = Math.floor(0.14 * pw);
+  const solidBlackEndPx = Math.max(0, edgePx - ditherBandPx);
+
+  if (solidBlackEndPx > 0) {
+    px(g, 0, 0, solidBlackEndPx, ph, '#0d0614');
+  }
+
+  const cell = 2;
+  const startX = solidBlackEndPx;
+  const endX = Math.min(pw, edgePx + Math.floor(ditherBandPx * 0.35));
+  const totalBand = Math.max(1, endX - startX);
+
+  for (let x = startX; x < endX; x += cell) {
+    const progress = (x - startX) / totalBand;
+    for (let y = 0; y < ph; y += cell) {
+      const ix = Math.floor(x / cell);
+      const iy = Math.floor(y / cell);
+      const bayer = (((ix & 1) * 2 + (iy & 1)) + (((ix >> 1) & 1) * 2 + ((iy >> 1) & 1)) * 4) / 16;
+      const petalDrift = hash2D(ix + Math.floor(iy * 0.4), 77) * 0.35;
+      const threshold = bayer * 0.65 + petalDrift;
+
+      if (progress < threshold) {
+        px(g, x, y, cell, cell, '#0d0614');
+      } else if (progress < threshold + 0.16 && hash2D(ix, iy + 99) > 0.58) {
+        px(g, x, y, cell, cell, PAL.SAKURA_MID);
+      }
+    }
+  }
+}
+
+function renderWorldView(g, w, h, cObj, nowMs, includeParticles = true) {
+  drawMtFujiDawnSkyAndParallax(g, w, h, cObj);
+  drawSnowToAshSlope(g, w, h, cObj, !includeParticles);
+  drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs);
+  drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs);
+  drawActiveProjectile(g, w, h, cObj, nowMs);
+
+  if (includeParticles) {
+    const z = cObj.zoom;
+    for (const pt of dustParticles) {
+      const pxX = (pt.x - cObj.x) * z + w * 0.5;
+      const pxY = (pt.y - cObj.y) * z + h * 0.46;
+      const sz = Math.max(2, pt.sz * z);
+      px(g, pxX - sz * 0.5, pxY - sz * 0.5, sz, sz, pt.col);
+    }
+  }
+}
+
+function renderMultiPipMicroViewports(nowMs) {
+  const pipActive = document.getElementById('subHudBar').classList.contains('pip-active');
+  if (!pipActive) return;
+
+  if (mainViewportTarget !== 'MOUNTAIN') {
+    const mg = mountainPipCtx;
+    const mw = mountainPipCanvas.width;
+    const mh = mountainPipCanvas.height;
+    mg.clearRect(0, 0, mw, mh);
+    const scaledMtnCam = {
+      x: mountainCam.x,
+      y: mountainCam.y,
+      zoom: mountainCam.zoom * 0.24
+    };
+    renderWorldView(mg, mw, mh, scaledMtnCam, nowMs, false);
+  }
+
+  const targetCoords = {
+    kickedItem: projectileBody ? { x: projectileBody.position.x, y: projectileBody.position.y } : null,
+    torii:      toriiGate ? { x: toriiGate.x, y: toriiGate.groundY - 46 } : null,
+    gong:       bronzeGong ? { x: bronzeGong.x, y: bronzeGong.y } : null,
+    monk:       zenMonk ? { x: zenMonk.x, y: zenMonk.groundY - 26 } : null,
+    kasa:       zenMonk ? { x: zenMonk.x, y: zenMonk.groundY - 44 + zenMonk.kasaOffsetY } : null
+  };
+
+  for (const slot of PIP_SLOTS) {
+    const g = slot.ctx;
+    const mw = slot.canvas.width;
+    const mh = slot.canvas.height;
+    g.clearRect(0, 0, mw, mh);
+
+    const pos = targetCoords[slot.key];
+    if (!pos) continue;
+    renderWorldView(g, mw, mh, { x: pos.x, y: pos.y, zoom: slot.zoom }, nowMs, false);
+  }
+}
+
+function getMainScreenCamera() {
+  if (mainViewportTarget === 'MOUNTAIN' || gamePhase === 'CUTSCENE') {
+    return mountainCam;
+  }
+
+  if (mainViewportTarget === 'kickedItem' && projectileBody) {
+    return { x: projectileBody.position.x, y: projectileBody.position.y - 14, zoom: 1.05 };
+  }
+  if (mainViewportTarget === 'torii' && toriiGate) {
+    return { x: toriiGate.x, y: toriiGate.groundY - 46, zoom: 0.85 };
+  }
+  if (mainViewportTarget === 'gong' && bronzeGong) {
+    return { x: bronzeGong.x, y: bronzeGong.y, zoom: 1.05 };
+  }
+  if (mainViewportTarget === 'monk' && zenMonk) {
+    return { x: zenMonk.x, y: zenMonk.groundY - 28, zoom: 1.05 };
+  }
+  if (mainViewportTarget === 'kasa' && zenMonk) {
+    return { x: zenMonk.x, y: zenMonk.groundY - 44 + zenMonk.kasaOffsetY, zoom: 1.25 };
+  }
+  return mountainCam;
+}
+
+function renderFrame(nowMs) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  if (canvas.width !== Math.floor(vw * dpr) || canvas.height !== Math.floor(vh * dpr)) {
+    canvas.width = Math.floor(vw * dpr);
+    canvas.height = Math.floor(vh * dpr);
+  }
+
+  const pw = Math.max(200, Math.floor(vw / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(vh / PIXEL_SCALE));
+  if (snesBuf.width !== pw || snesBuf.height !== ph) {
+    snesBuf.width = pw;
+    snesBuf.height = ph;
+  }
+
+  const shX = shakeAmount > 0 ? (Math.random() - 0.5) * shakeAmount * 2 : 0;
+  const shY = shakeAmount > 0 ? (Math.random() - 0.5) * shakeAmount * 2 : 0;
+
+  const activeMainCam = getMainScreenCamera();
+
+  sCtx.save();
+  sCtx.translate(shX / PIXEL_SCALE, shY / PIXEL_SCALE);
+
+  renderWorldView(sCtx, pw, ph, activeMainCam, nowMs, true);
+
+  // Drifting Sakura Cherry Blossom Petals
+  for (const pt of sakuraPetals) {
+    px(sCtx, pt.x * pw, pt.y * ph, pt.sz, pt.sz, pt.col);
+  }
+
+  drawSakuraBarnRevealWipe(sCtx, pw, ph);
+
+  sCtx.restore();
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(snesBuf, 0, 0, pw, ph, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+
+  renderMultiPipMicroViewports(nowMs);
+}
+
+// ============================================================================
+// MAIN GAME LOOP
+// ============================================================================
+let lastTime = performance.now();
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  updateSimulation(dt);
+  renderFrame(now);
+
+  requestAnimationFrame(loop);
+}
+
+buildMountainCourse();
+resetRun(true);
+requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
