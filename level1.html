@@ -1,1 +1,4764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>YETI: ROCKY SUMMIT — WinterWonderland (leveltest.html)</title>
+<style>
+  :root {
+    --bg-void: #070b14;
+    --hud-bg: rgba(11, 18, 32, 0.92);
+    --hud-sub-bg: rgba(9, 14, 26, 0.90);
+    --hud-border: #5c85b0;
+    --hud-sub-border: #3d5d80;
+    --hud-hi: #8be8ff;
+    --hud-purple: #c56bff;
+    --text-main: #f4f8fc;
+    --text-dim: #98b2cc;
+    --gold: #ffd166;
+    --mint: #5ce6b8;
+    --coral: #ff7b7b;
+  }
 
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg-void);
+    color: var(--text-main);
+    font-family: "Courier New", Courier, monospace;
+  }
+
+  #viewport {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  canvas#gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Top HUD Wrapper: Positioned right-aligned; Control Buttons sit locked just left of the top bar (off-center right, never covering Yeti in Wide Mode) */
+  .top-hud-wrapper {
+    position: fixed;
+    top: 8px;
+    right: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 15;
+    transition: opacity 0.25s ease;
+  }
+
+  .top-hud-wrapper.cutscene-hide {
+    opacity: 0;
+  }
+
+  .top-bar-row {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    pointer-events: none;
+  }
+
+  /* Compact Control Cluster locked immediately beside the top info bar (just off-center right) */
+  .top-control-cluster {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    pointer-events: auto;
+  }
+
+  .pixel-icon-btn {
+    background: var(--hud-bg);
+    border: 2px solid #76a4d1;
+    box-shadow: 0 2px 0 #050911, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: border-color 0.12s ease, transform 0.06s ease;
+  }
+
+  .pixel-icon-btn:hover {
+    border-color: var(--hud-hi);
+    background: #1a2d47;
+  }
+
+  .pixel-icon-btn:active {
+    transform: translateY(1px);
+  }
+
+  .pixel-circle-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+  }
+
+  .pixel-rect-toggle {
+    height: 24px;
+    padding: 0 6px;
+    border-radius: 3px;
+    gap: 5px;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--hud-hi);
+  }
+
+  .pixel-rect-toggle.wide-on {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: #1f2b3d;
+  }
+
+  .toggle-track {
+    width: 20px;
+    height: 10px;
+    background: #080f1c;
+    border: 1px solid #4e7399;
+    position: relative;
+    display: inline-block;
+  }
+
+  .toggle-thumb {
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 7px;
+    height: 6px;
+    background: var(--hud-hi);
+    transition: left 0.12s ease, background 0.12s ease;
+  }
+
+  .pixel-rect-toggle.wide-on .toggle-thumb {
+    left: 10px;
+    background: var(--gold);
+  }
+
+  .hud-stats {
+    pointer-events: auto;
+    background: var(--hud-bg);
+    border: 2px solid var(--hud-border);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    padding: 5px 11px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 11px;
+  }
+
+  /* Checklist Badge & Pop-up Box inside Top Info Bar */
+  .checklist-trigger {
+    cursor: pointer;
+    background: #13233b;
+    border: 1px solid #5c85b0;
+    padding: 2px 7px;
+    border-radius: 3px;
+    transition: border-color 0.12s ease, background 0.12s ease;
+  }
+
+  .checklist-trigger:hover {
+    border-color: var(--gold);
+    background: #1c3354;
+  }
+
+  .checklist-trigger.complete {
+    border-color: var(--mint);
+    background: #0f2e28;
+  }
+
+  .checklist-popover {
+    position: fixed;
+    top: 46px;
+    right: 10px;
+    width: 318px;
+    background: rgba(9, 15, 28, 0.96);
+    border: 2px solid var(--gold);
+    box-shadow: 0 6px 0 rgba(0, 0, 0, 0.85), inset 0 0 0 2px #243b59;
+    padding: 10px 12px;
+    z-index: 30;
+    display: none;
+    pointer-events: auto;
+  }
+
+  .checklist-popover.open {
+    display: block;
+  }
+
+  .chk-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px dashed #486b91;
+    padding-bottom: 5px;
+    margin-bottom: 7px;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+  }
+
+  .chk-close {
+    background: #1d314d;
+    border: 1px solid #6b96c4;
+    color: #fff;
+    font-family: inherit;
+    font-size: 9px;
+    font-weight: bold;
+    padding: 1px 5px;
+    cursor: pointer;
+  }
+
+  .chk-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    font-size: 10px;
+    line-height: 1.3;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+
+  .chk-item:last-child {
+    margin-bottom: 0;
+  }
+
+  .chk-item.done {
+    color: var(--mint);
+  }
+
+  .chk-box {
+    display: inline-block;
+    min-width: 18px;
+    font-weight: bold;
+    color: var(--gold);
+  }
+
+  .chk-item.done .chk-box {
+    color: var(--mint);
+  }
+
+  .chk-complete-banner {
+    margin-top: 7px;
+    padding-top: 5px;
+    border-top: 1px solid #2b594d;
+    font-size: 10px;
+    font-weight: bold;
+    color: var(--mint);
+    text-align: center;
+    display: none;
+  }
+
+  .chk-complete-banner.visible {
+    display: block;
+  }
+
+  .sub-hud-bar {
+    pointer-events: auto;
+    background: var(--hud-sub-bg);
+    border: 2px solid var(--hud-sub-border);
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.7);
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .sub-group {
+    display: flex;
+    align-items: flex-start;
+    gap: 11px;
+    padding-right: 14px;
+    border-right: 1px solid #2b4461;
+  }
+
+  .sub-group:last-child {
+    border-right: none;
+    padding-right: 0;
+  }
+
+  .sub-tag-col {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+    padding-top: 1px;
+  }
+
+  .sub-tag {
+    font-size: 9px;
+    font-weight: bold;
+    color: var(--gold);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    line-height: 1.1;
+  }
+
+  .metric {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    line-height: 1.15;
+  }
+
+  .metric-lbl {
+    font-size: 8px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+
+  .metric-val {
+    font-size: 12px;
+    font-weight: bold;
+    color: var(--hud-hi);
+  }
+
+  .metric-val.sm {
+    font-size: 11px;
+  }
+
+  .metric-val.gold {
+    color: var(--gold);
+  }
+
+  .metric-val.purple {
+    color: var(--hud-purple);
+  }
+
+  .metric-val.mint {
+    color: var(--mint);
+  }
+
+  .metric-val.coral {
+    color: var(--coral);
+  }
+
+  .pip-canvas {
+    display: none;
+    margin-top: 4px;
+    width: 64px;
+    height: 48px;
+    background: #08111f;
+    border: 1px solid #5c85b0;
+    box-shadow: 0 2px 0 rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(139, 232, 255, 0.16);
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    cursor: pointer;
+    transition: border-color 0.12s ease, transform 0.08s ease;
+  }
+
+  .pip-canvas:hover {
+    border-color: var(--gold);
+    transform: translateY(-1px);
+  }
+
+  .pip-canvas.active-main-swap {
+    border-color: var(--gold);
+    box-shadow: 0 0 8px rgba(255, 209, 102, 0.55);
+  }
+
+  .sub-hud-bar.pip-active .pip-canvas {
+    display: block;
+  }
+
+  .bottom-kick-dock {
+    position: fixed;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 16;
+    pointer-events: none;
+    transition: opacity 0.20s ease, transform 0.20s ease;
+  }
+
+  .bottom-kick-dock.hidden {
+    opacity: 0;
+    transform: translateY(130%);
+  }
+
+  .smw-item-frame {
+    pointer-events: auto;
+    position: relative;
+    width: 62px;
+    height: 62px;
+    flex-shrink: 0;
+    background: #070d18;
+    border: 3px solid #f7d560;
+    border-radius: 6px;
+    box-shadow:
+      0 4px 0 #050811,
+      inset 0 0 0 2px #29456b,
+      inset 0 0 10px rgba(0, 0, 0, 0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .smw-item-frame::before,
+  .smw-item-frame::after {
+    content: "";
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    background: #fff3b0;
+  }
+
+  .smw-item-frame::before {
+    top: 2px;
+    left: 2px;
+  }
+
+  .smw-item-frame::after {
+    bottom: 2px;
+    right: 2px;
+  }
+
+  canvas#itemBoxCanvas {
+    display: block;
+    width: 48px;
+    height: 48px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  .bottom-power-shell {
+    flex: 1;
+    background: var(--hud-bg);
+    border: 2px solid #6ecbf5;
+    box-shadow: 0 4px 0 rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    padding: 4px;
+  }
+
+  .power-bar-outer {
+    position: relative;
+    width: 100%;
+    height: 22px;
+    background: #080d1c;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+  }
+
+  .pixel-pip {
+    flex: 1;
+    height: 100%;
+    background: #101a30;
+    border-top: 2px solid #19294a;
+    border-bottom: 2px solid #080e1c;
+  }
+
+  .pixel-pip.lit-ice-1 {
+    background: #7be8ff;
+    border-top-color: #dcf9ff;
+    border-bottom-color: #2f7da1;
+  }
+
+  .pixel-pip.lit-ice-2 {
+    background: #359ae6;
+    border-top-color: #8cd3ff;
+    border-bottom-color: #184e82;
+  }
+
+  .pixel-pip.lit-purple-1 {
+    background: #6f5ef0;
+    border-top-color: #b9b0ff;
+    border-bottom-color: #35288c;
+  }
+
+  .pixel-pip.lit-purple-max {
+    background: #b038ff;
+    border-top-color: #f0a8ff;
+    border-bottom-color: #5d1296;
+    box-shadow: 0 0 5px rgba(176, 56, 255, 0.55);
+  }
+
+  .lock-marker {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 6px #e6b3ff;
+    opacity: 0;
+    z-index: 3;
+  }
+
+  .lock-marker.active {
+    opacity: 1;
+  }
+
+  .menu-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(4, 8, 16, 0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 40;
+    pointer-events: auto;
+  }
+
+  .menu-modal-backdrop.open {
+    display: flex;
+  }
+
+  .snes-dialog-box {
+    background: #0b1424;
+    border: 3px solid #8be8ff;
+    box-shadow:
+      0 6px 0 #040810,
+      inset 0 0 0 3px #233b5c;
+    padding: 18px 26px;
+    min-width: 320px;
+    text-align: center;
+  }
+
+  .dialog-level-tag {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .dialog-prompt {
+    font-size: 15px;
+    font-weight: bold;
+    color: var(--text-main);
+    margin-bottom: 16px;
+  }
+
+  .dialog-options {
+    display: flex;
+    justify-content: center;
+    gap: 28px;
+  }
+
+  .dialog-choice {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 14px;
+    font-weight: bold;
+    color: var(--text-dim);
+    background: #122036;
+    border: 2px solid #3a5980;
+    padding: 6px 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dialog-choice.selected {
+    color: #ffffff;
+    background: #213a5e;
+    border-color: var(--gold);
+    box-shadow: 0 2px 0 #050912;
+  }
+
+  .dialog-cursor {
+    display: inline-block;
+    width: 8px;
+    color: var(--gold);
+  }
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.20.0/matter.min.js"></script>
+</head>
+<body>
+<div id="viewport">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Right-Aligned HUD Wrapper with Controls Locked Just Left of Top Bar (Off-Center Right, Clear of Yeti in Wide Mode) -->
+  <div id="topHud" class="top-hud-wrapper cutscene-hide">
+    <div class="top-bar-row">
+      <div id="topLeftControls" class="top-control-cluster">
+        <button id="btnMenu" class="pixel-icon-btn pixel-circle-btn" type="button" title="Mountain Selection Menu">
+          <canvas id="iconMenuCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+
+        <button id="btnReset" class="pixel-icon-btn pixel-circle-btn" type="button" title="Reset Run [R]">
+          <canvas id="iconResetCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+
+        <button id="btnViewToggle" class="pixel-icon-btn pixel-rect-toggle" type="button" title="Toggle Wide / Locked View [V]">
+          <span id="viewToggleLabel">LOCK</span>
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </button>
+
+        <button id="btnAudioToggle" class="pixel-icon-btn pixel-circle-btn" type="button" title="Toggle Chiptune SFX [M]">
+          <canvas id="iconAudioCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
+        </button>
+      </div>
+
+      <div class="hud-stats">
+        <div class="metric">
+          <span class="metric-lbl">COURSE RADAR</span>
+          <span id="hudRadarPct" class="metric-val gold">0%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">MAIN CAM</span>
+          <span id="hudViewMode" class="metric-val">MOUNTAIN</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">OBJECT</span>
+          <span id="hudObjectType" class="metric-val gold">SNOWBALL</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">ANGLE</span>
+          <span id="hudAngle" class="metric-val">24°</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">ARC</span>
+          <span id="hudArc" class="metric-val">60%</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SIZE</span>
+          <span id="hudSize" class="metric-val">2.7 ft</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SPEED</span>
+          <span id="hudSpeed" class="metric-val">0.0 mph</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SLOPE DIST</span>
+          <span id="hudDist" class="metric-val gold">0 m</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">BALL INTEGRITY</span>
+          <span id="hudBallIntegrity" class="metric-val mint">100%</span>
+        </div>
+        <div id="btnChecklist" class="metric checklist-trigger" title="Toggle WinterWonderland Checklist [C]">
+          <span class="metric-lbl">GOALS</span>
+          <span id="hudChecklistCount" class="metric-val gold">0/3</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="subHudBar" class="sub-hud-bar">
+      <div class="sub-group">
+        <div class="sub-tag-col">
+          <span class="sub-tag">SNOWMAN</span>
+          <canvas id="pipMountainView" class="pip-canvas" width="64" height="48" title="Click to swap Mountain View to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">BASE</span>
+          <span id="hudSmBase" class="metric-val sm">0.0m</span>
+          <canvas id="pipSmBase" class="pip-canvas" width="64" height="48" title="Click to swap Snowman Base to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">MID</span>
+          <span id="hudSmMid" class="metric-val sm">0.0m</span>
+          <canvas id="pipSmMid" class="pip-canvas" width="64" height="48" title="Click to swap Snowman Mid to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">HEAD</span>
+          <span id="hudSmHead" class="metric-val sm">0.0m</span>
+          <canvas id="pipSmHead" class="pip-canvas" width="64" height="48" title="Click to swap Snowman Head to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">CARROT</span>
+          <span id="hudSmCarrot" class="metric-val sm gold">0.0m</span>
+          <canvas id="pipSmCarrot" class="pip-canvas" width="64" height="48" title="Click to swap Carrot Nose to Main Screen"></canvas>
+        </div>
+      </div>
+
+      <div class="sub-group">
+        <div class="sub-tag-col">
+          <span class="sub-tag">PERSON &amp; OBJECTS</span>
+          <canvas id="pipKickedItem" class="pip-canvas" width="64" height="48" title="Click to swap Kicked Snowball/Toboggan to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">BUILDER</span>
+          <span id="hudPersonDist" class="metric-val sm purple">0.0m</span>
+          <canvas id="pipPerson" class="pip-canvas" width="64" height="48" title="Click to swap Builder to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">TOQUE</span>
+          <span id="hudToqueDist" class="metric-val sm">0.0m</span>
+          <canvas id="pipToque" class="pip-canvas" width="64" height="48" title="Click to swap Toque to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">SCARF</span>
+          <span id="hudScarfDist" class="metric-val sm">0.0m</span>
+          <canvas id="pipScarf" class="pip-canvas" width="64" height="48" title="Click to swap Scarf to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">L-MITT</span>
+          <span id="hudMittLDist" class="metric-val sm">0.0m</span>
+          <canvas id="pipMittL" class="pip-canvas" width="64" height="48" title="Click to swap Left Mitt to Main Screen"></canvas>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">R-MITT</span>
+          <span id="hudMittRDist" class="metric-val sm">0.0m</span>
+          <canvas id="pipMittR" class="pip-canvas" width="64" height="48" title="Click to swap Right Mitt to Main Screen"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WinterWonderland Level Checklist Pop-up Box -->
+  <div id="checklistPopover" class="checklist-popover">
+    <div class="chk-header">
+      <span>WINTERWONDERLAND CHECKLIST</span>
+      <button id="btnCloseChecklist" class="chk-close" type="button">X</button>
+    </div>
+    <div id="chkGoal1" class="chk-item">
+      <span id="chkBox1" class="chk-box">[ ]</span>
+      <span>Launch the builder out of the mountain range</span>
+    </div>
+    <div id="chkGoal2" class="chk-item">
+      <span id="chkBox2" class="chk-box">[ ]</span>
+      <span id="chkText2">Disrupt all birds (0/11 trees)</span>
+    </div>
+    <div id="chkGoal3" class="chk-item">
+      <span id="chkBox3" class="chk-box">[ ]</span>
+      <span>Mis-Matched Mitts — Right mitt lands left of left mitt</span>
+    </div>
+    <div id="chkAllDoneBanner" class="chk-complete-banner">
+      ★ WINTERWONDERLAND COMPLETE! ★
+    </div>
+  </div>
+
+  <div id="bottomKickDock" class="bottom-kick-dock hidden">
+    <div class="smw-item-frame">
+      <canvas id="itemBoxCanvas" width="48" height="48"></canvas>
+    </div>
+    <div class="bottom-power-shell">
+      <div id="powerTrack" class="power-bar-outer">
+        <div id="lockMarker" class="lock-marker" style="left: 0%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="menuModal" class="menu-modal-backdrop">
+    <div class="snes-dialog-box">
+      <div class="dialog-level-tag">WINTERWONDERLAND • LEVELTEST.HTML</div>
+      <div class="dialog-prompt">Return to Mountain Selection?</div>
+      <div class="dialog-options">
+        <button id="choiceYes" class="dialog-choice" type="button">
+          <span id="cursorYes" class="dialog-cursor">&nbsp;</span>YES
+        </button>
+        <button id="choiceNo" class="dialog-choice selected" type="button">
+          <span id="cursorNo" class="dialog-cursor">▶</span>NO
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// Ensure Matter.js is loaded (with automatic jsDelivr fallback if cdnjs is slow/unavailable)
+(function bootWithMatter(startFn) {
+  if (typeof window.Matter !== 'undefined') {
+    if (document.readyState === 'loading') {
+      window.addEventListener('DOMContentLoaded', startFn);
+    } else {
+      startFn();
+    }
+    return;
+  }
+  const fallback = document.createElement('script');
+  fallback.src = 'https://cdn.jsdelivr.net/npm/matter-js@0.20.0/build/matter.min.js';
+  fallback.onload = startFn;
+  document.head.appendChild(fallback);
+})(function initGame() {
+// ============================================================================
+// PHYSICS, MULTI-STAGE SLOW-MO, CANADIANA TOBOGGAN & CHECKLIST CONSTANTS
+// ============================================================================
+const TUNING = {
+  INTRO_BLACK_PAUSE_SEC: 0.40,
+  INTRO_BARN_WIPE_SEC: 5.20,
+  INTRO_TOP_HOLD_SEC: 1.15,
+  INTRO_YETI_ZOOM_SEC: 1.35,
+
+  GRAVITY_Y: 1.42,
+  CLIFF_LIP_X: 340,
+  CLIFF_TOP_Y: 210,
+  SLOPE_ORIGIN_X: 225,
+  SLOPE_ORIGIN_Y: 318,
+  MOUNTAIN_SLOPE_LENGTH: 21500,
+  SLOPE_GRADE: 0.42,
+  TERRAIN_STEP: 24,
+  PIXELS_PER_FOOT: 7.5,
+  PIXELS_PER_METER: 16.0,
+
+  PERSON_OFFSET_ON_FLAT: 660,
+  SNOWMAN_OFFSET_FROM_PERSON: -28,
+  POND_START_METERS: 305,
+  POND_LENGTH_METERS: 50,
+  OPPOSITE_SLOPE_GAP_METERS: 10,
+  OPPOSITE_SLOPE_RISE_PX: 1320,
+  OPPOSITE_SLOPE_SPAN_PX: 1220,
+  POND_SPRUCE_HEIGHT: 256,
+
+  SLOWMO_START_FRACTION: 0.80,
+  SLOWMO_APPROACH_SCALE: 0.33,
+  SLOWMO_IMPACT_SCALE: 0.15,
+  SLOWMO_POND_SCALE: 0.33,
+  SLOWMO_POST_REVERSAL_SCALE: 0.75,
+  SLOWMO_RAMP_BACK_SEC: 1.0,
+  SLOWMO_SMOOTH_RATE: 8.5,
+
+  ANGLE_MIN_DEG: 8,
+  ANGLE_MAX_DEG: 52,
+  ANGLE_RATE_DEG: 45,
+  ARC_MIN: 0.15,
+  ARC_MAX: 1.0,
+  ARC_RATE: 0.75,
+  POWER_RAISE_SPEED: 0.42,
+  MIN_KICK_SPEED: 10.5,
+  MAX_KICK_SPEED: 33.0,
+
+  INITIAL_SNOW_RADIUS: 10,
+  MAX_SNOW_RADIUS: 210,
+  SNOW_GROWTH_PER_DIST: 0.0086,
+  SNOWBALL_DENSITY: 0.030,
+  SNOWBALL_RESTITUTION: 0.0,
+  SNOWBALL_FRICTION: 0.0008,
+
+  // Projectile 2: CANADIANA WOODEN TOBOGGAN + NORDIC / BUFFALO-PLAID RIDER
+  // True ballistic flight off initial kick -> posed toboggan ride down slope -> releases rider into ragdoll at 99%!
+  TOBOGGAN_SCALE: 0.82,
+  TOBOGGAN_HALF_HEIGHT: 20,
+  TOBOGGAN_KICK_MULT: 1.12,
+  TOBOGGAN_GLIDE_ACCEL: 0.84,
+  TOBOGGAN_RAGDOLL_COURSE_PCT: 0.99,
+
+  SNOWBALL_AIR_DRAG: 0.00005,
+  GROUND_HUG_DOWNFORCE: 0.0044,
+  EXTREME_AIR_SPEED: 29.5,
+  DOWNHILL_SPIN_ACCEL: 0.018,
+
+  RAGDOLL_LAUNCH_MULT: 1.42,
+  RAGDOLL_GROUND_FRICTION: 0.30,
+  RAGDOLL_AIR_DRAG: 0.0045,
+
+  CAMERA_LERP_BALL: 0.12,
+  CAMERA_LERP_PERSON_LOCK: 0.16,
+  CAMERA_LERP_WIDESHOT: 0.09,
+  ZOOM_SUMMIT: 0.94,
+  ZOOM_LARGE_BALL_MIN: 0.52,
+  ZOOM_PERSON_LOCK: 0.76,
+  SNOWFLAKE_COUNT: 120
+};
+
+// ============================================================================
+// PROCEDURAL 16-BIT CHIPTUNE SOUND ENGINE (WEB AUDIO API)
+// ============================================================================
+const ChiptuneAudio = (() => {
+  let audioCtx = null;
+  let muted = false;
+  let initialized = false;
+
+  let masterGain = null;
+  let globalFilter = null;
+  let lfoOsc = null;
+  let lfoDepthGain = null;
+
+  let windGain = null;
+  let windFilter = null;
+  let surfaceGain = null;
+  let surfaceFilter = null;
+  let noiseBuffer = null;
+
+  function createNoiseBuffer(aCtx) {
+    const length = aCtx.sampleRate * 2;
+    const buffer = aCtx.createBuffer(1, length, aCtx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let lfsr = 0xACE1;
+    for (let i = 0; i < length; i++) {
+      if (i % 3 === 0) {
+        const bit = ((lfsr >> 0) ^ (lfsr >> 2) ^ (lfsr >> 3) ^ (lfsr >> 5)) & 1;
+        lfsr = (lfsr >> 1) | (bit << 15);
+      }
+      data[i] = ((lfsr & 0xFF) / 127.5 - 1.0) * 0.7;
+    }
+    return buffer;
+  }
+
+  function ensureStarted() {
+    if (initialized) {
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    audioCtx = new AudioCtx();
+    initialized = true;
+    noiseBuffer = createNoiseBuffer(audioCtx);
+
+    globalFilter = ctx_createBiquad(audioCtx, 'lowpass', 14000, 1.2);
+
+    lfoOsc = audioCtx.createOscillator();
+    lfoOsc.type = 'sine';
+    lfoOsc.frequency.value = 2.4;
+
+    lfoDepthGain = audioCtx.createGain();
+    lfoDepthGain.gain.value = 0;
+
+    lfoOsc.connect(lfoDepthGain);
+    lfoDepthGain.connect(globalFilter.frequency);
+    lfoOsc.start();
+
+    masterGain = audioCtx.createGain();
+    masterGain.gain.value = muted ? 0 : 0.42;
+    globalFilter.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+
+    // 1. Ambient Chiptune Mountain Air
+    const windSrc = audioCtx.createBufferSource();
+    windSrc.buffer = noiseBuffer;
+    windSrc.loop = true;
+
+    windFilter = ctx_createBiquad(audioCtx, 'bandpass', 540, 2.6);
+    windGain = audioCtx.createGain();
+    windGain.gain.value = 0.055;
+
+    windSrc.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(globalFilter);
+    windSrc.start();
+
+    // 2. Continuous Rolling Snow Rumble / Wooden Toboggan Runner Slide
+    const surfSrc = audioCtx.createBufferSource();
+    surfSrc.buffer = noiseBuffer;
+    surfSrc.loop = true;
+
+    surfaceFilter = ctx_createBiquad(audioCtx, 'lowpass', 320, 1.4);
+    surfaceGain = audioCtx.createGain();
+    surfaceGain.gain.value = 0.0;
+
+    surfSrc.connect(surfaceFilter);
+    surfaceFilter.connect(surfaceGain);
+    surfaceGain.connect(globalFilter);
+    surfSrc.start();
+  }
+
+  function ctx_createBiquad(aCtx, type, freq, q) {
+    const f = aCtx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    return f;
+  }
+
+  function setMuted(isMuted) {
+    muted = isMuted;
+    if (masterGain && audioCtx) {
+      masterGain.gain.setTargetAtTime(muted ? 0 : 0.42, audioCtx.currentTime, 0.03);
+    }
+    drawAudioIcon();
+  }
+
+  function toggleMute() {
+    ensureStarted();
+    setMuted(!muted);
+  }
+
+  function updateContinuous(params) {
+    if (!initialized || !audioCtx || muted) return;
+    const now = audioCtx.currentTime;
+
+    if (params.isWideShot) {
+      globalFilter.frequency.setTargetAtTime(1650, now, 0.12);
+      globalFilter.Q.setTargetAtTime(3.4, now, 0.12);
+      lfoDepthGain.gain.setTargetAtTime(980, now, 0.12);
+    } else {
+      globalFilter.frequency.setTargetAtTime(16000, now, 0.08);
+      globalFilter.Q.setTargetAtTime(0.8, now, 0.08);
+      lfoDepthGain.gain.setTargetAtTime(0, now, 0.08);
+    }
+
+    const windFreq = 460 + Math.sin(now * 0.65) * 140 + params.airSpeed * 12;
+    windFilter.frequency.setTargetAtTime(windFreq, now, 0.15);
+    windGain.gain.setTargetAtTime(params.inCutscene ? 0.035 : 0.06, now, 0.15);
+
+    if (params.onSnow && params.speed > 1.2) {
+      if (params.isToboggan) {
+        surfaceFilter.type = 'bandpass';
+        surfaceFilter.frequency.setTargetAtTime(1150 + params.speed * 42, now, 0.06);
+        surfaceFilter.Q.setTargetAtTime(2.0, now, 0.06);
+        const slideVol = Math.min(0.24, (params.speed / 34) * 0.22);
+        surfaceGain.gain.setTargetAtTime(slideVol, now, 0.05);
+      } else {
+        surfaceFilter.type = 'lowpass';
+        const sizeGrowth = Math.max(0, Math.min(1, params.growthFrac));
+        const rollFreq = Math.max(110, 420 - sizeGrowth * 240 + params.speed * 6);
+        surfaceFilter.frequency.setTargetAtTime(rollFreq, now, 0.06);
+        surfaceFilter.Q.setTargetAtTime(1.8 + sizeGrowth * 1.4, now, 0.06);
+        const rollVol = Math.min(0.46, (0.06 + sizeGrowth * 0.34) * Math.min(1.2, params.speed / 18));
+        surfaceGain.gain.setTargetAtTime(rollVol, now, 0.05);
+      }
+    } else {
+      surfaceGain.gain.setTargetAtTime(0.0, now, 0.05);
+    }
+  }
+
+  function playTone(type, freqStart, freqEnd, duration, vol = 0.18, delay = 0) {
+    if (!initialized || !audioCtx || muted) return;
+    const t0 = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freqStart, t0);
+    if (freqEnd !== freqStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t0 + duration);
+    }
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+    osc.connect(g);
+    g.connect(globalFilter);
+    osc.start(t0);
+    osc.stop(t0 + duration + 0.01);
+  }
+
+  function playNoiseBurst(filterType, freq, q, duration, vol = 0.22, delay = 0) {
+    if (!initialized || !audioCtx || muted || !noiseBuffer) return;
+    const t0 = audioCtx.currentTime + delay;
+    const src = audioCtx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const flt = ctx_createBiquad(audioCtx, filterType, freq, q);
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + duration);
+
+    src.connect(flt);
+    flt.connect(g);
+    g.connect(globalFilter);
+    src.start(t0);
+    src.stop(t0 + duration + 0.02);
+  }
+
+  return {
+    ensureStarted,
+    toggleMute,
+    isMuted: () => muted,
+    updateContinuous,
+    playUiBlip: (high = false) => {
+      ensureStarted();
+      playTone('square', high ? 660 : 440, high ? 880 : 520, 0.055, 0.12);
+    },
+    playYetiKick: (power) => {
+      ensureStarted();
+      playTone('triangle', 150 + power * 70, 42, 0.18, 0.30);
+      playTone('square', 220, 95, 0.10, 0.16);
+      playNoiseBurst('bandpass', 900, 1.5, 0.14, 0.20);
+    },
+    playSnowLand: (speed) => {
+      ensureStarted();
+      const v = Math.min(0.26, 0.08 + speed * 0.007);
+      playTone('triangle', 110, 45, 0.14, v);
+      playNoiseBurst('lowpass', 480, 1.2, 0.16, v * 0.9);
+    },
+    playTobogganRelease: () => {
+      ensureStarted();
+      playTone('square', 480, 190, 0.14, 0.18);
+      playTone('triangle', 300, 620, 0.12, 0.16, 0.04);
+      playNoiseBurst('bandpass', 1650, 2.0, 0.16, 0.22);
+    },
+    playAvalancheImpact: (sizeScale) => {
+      ensureStarted();
+      playTone('triangle', 130, 32, 0.38, 0.38);
+      playTone('sawtooth', 190, 48, 0.28, 0.24);
+      playNoiseBurst('lowpass', 720, 1.0, 0.42, Math.min(0.42, 0.22 + sizeScale * 0.02));
+      playNoiseBurst('bandpass', 1600, 1.4, 0.25, 0.22, 0.03);
+    },
+    playRagdollBounce: (speed) => {
+      ensureStarted();
+      const v = Math.min(0.22, 0.05 + speed * 0.012);
+      playTone('triangle', 145, 58, 0.09, v);
+      playNoiseBurst('lowpass', 520, 1.5, 0.09, v * 0.8);
+    },
+    playGoalChime: () => {
+      ensureStarted();
+      playTone('square', 523.25, 523.25, 0.08, 0.15, 0.00);
+      playTone('square', 659.25, 659.25, 0.08, 0.15, 0.08);
+      playTone('square', 783.99, 783.99, 0.08, 0.15, 0.16);
+      playTone('square', 1046.50, 1046.50, 0.22, 0.18, 0.24);
+    },
+    playTreeRustleAndBirds: (species) => {
+      ensureStarted();
+      playNoiseBurst('bandpass', 1350, 1.8, 0.26, 0.22);
+      if (species === 'CARDINAL') {
+        playTone('square', 1760, 2350, 0.07, 0.12, 0.04);
+        playTone('square', 1980, 2640, 0.08, 0.12, 0.13);
+      } else if (species === 'BLUEJAY') {
+        playTone('sawtooth', 1480, 1120, 0.09, 0.11, 0.04);
+        playTone('sawtooth', 1560, 1180, 0.09, 0.11, 0.16);
+      } else {
+        for (let k = 0; k < 4; k++) {
+          playTone('square', 920, 620, 0.025, 0.11, 0.03 + k * 0.035);
+        }
+        playTone('square', 2100, 2480, 0.06, 0.10, 0.18);
+      }
+    }
+  };
+})();
+
+function drawAudioIcon() {
+  const aCan = document.getElementById('iconAudioCanvas');
+  if (!aCan) return;
+  const ag = aCan.getContext('2d');
+  ag.imageSmoothingEnabled = false;
+  ag.clearRect(0, 0, 14, 14);
+  const muted = ChiptuneAudio.isMuted();
+  ag.fillStyle = muted ? '#ff7b7b' : '#5ce6b8';
+  ag.fillRect(2, 5, 3, 4);
+  ag.fillRect(5, 4, 2, 6);
+  ag.fillRect(7, 3, 2, 8);
+  if (muted) {
+    ag.fillRect(10, 5, 1, 1);
+    ag.fillRect(12, 5, 1, 1);
+    ag.fillRect(11, 6, 1, 2);
+    ag.fillRect(10, 8, 1, 1);
+    ag.fillRect(12, 8, 1, 1);
+  } else {
+    ag.fillRect(10, 5, 1, 4);
+    ag.fillRect(12, 4, 1, 6);
+  }
+}
+
+// ============================================================================
+// MATTER.JS & 16/32-BIT SNES PIXEL ENGINE SETUP
+// ============================================================================
+const { Engine, World, Bodies, Body, Constraint, Events, Composite } = Matter;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+const itemBoxCanvas = document.getElementById('itemBoxCanvas');
+const itemBoxCtx = itemBoxCanvas.getContext('2d');
+itemBoxCtx.imageSmoothingEnabled = false;
+
+const PIXEL_SCALE = 2;
+const snesBuf = document.createElement('canvas');
+const sCtx = snesBuf.getContext('2d');
+sCtx.imageSmoothingEnabled = false;
+
+const PAL = {
+  SKY_TOP: '#0a1529',
+  SKY_UPPER: '#162f54',
+  SKY_MID: '#2b5885',
+  SKY_LOW: '#6198bf',
+  SKY_HORIZON: '#cae8fa',
+
+  FAR_MTN_DARK: '#11223b',
+  FAR_MTN_HI: '#1e3a61',
+  FAR_MTN_SNOW: '#49749e',
+  MID_MTN_DARK: '#172b47',
+  MID_MTN_ROCK: '#254269',
+
+  SNOW_HI: '#ffffff',
+  SNOW_LIGHT: '#e6f2fc',
+  SNOW_MID: '#bfd9ed',
+  SNOW_SHADE: '#86acc9',
+  SNOW_DEEP: '#587fa1',
+
+  ROCK_HI: '#9cb0c9',
+  ROCK_LIGHT: '#6e829e',
+  ROCK_MID: '#46546b',
+  ROCK_DARK: '#252e3d',
+  ROCK_VOID: '#121722',
+  CAVE_DARK: '#060911',
+
+  // Canadiana Toboggan & Nordic-Meets-Buffalo-Plaid Rider Palette
+  TOB_ASH_HI: '#e8b974',
+  TOB_ASH_MAIN: '#b87f39',
+  TOB_ASH_DARK: '#704514',
+  TOB_ROPE: '#d94141',
+  PLAID_RED: '#d62828',
+  PLAID_DARK: '#1b1d26',
+  NORDIC_CREAM: '#f7f3e8',
+  NORDIC_NAVY: '#1d3557',
+  NORDIC_GOLD: '#f4a261',
+  DENIM_BLUE: '#2a4d7a',
+
+  POND_ICE_HI: '#e8fbff',
+  POND_ICE_MID: '#9be2f7',
+  POND_ICE_DEEP: '#4da6cc',
+  POND_RIM: '#2f6f94',
+
+  PINE_HI: '#3b8c58',
+  PINE_MID: '#215c38',
+  PINE_DARK: '#113620',
+  TRUNK_WOOD: '#472a16',
+  LOG_MAIN: '#824f28',
+  LOG_HI: '#b57745',
+
+  CARDINAL_RED: '#e62e3d',
+  CARDINAL_DARK: '#9e1320',
+  BLUEJAY_BLUE: '#2e86de',
+  BLUEJAY_LIGHT: '#80c4ff',
+  WOODPECKER_BLK: '#1c2029',
+  WOODPECKER_RED: '#ff3b3b',
+
+  YETI_HI: '#ffffff',
+  YETI_MID: '#d4e7f7',
+  YETI_SHADE: '#7f9fb8',
+  YETI_DARK: '#4c6882',
+  YETI_FACE: '#354b63',
+  YETI_EYE: '#ffe066',
+
+  SKIN_HI: '#ffdbb8',
+  SKIN_SHADE: '#d99f75',
+  PARKA_HI: '#f25c5c',
+  PARKA_MAIN: '#c93434',
+  PARKA_SHADE: '#871c1c',
+  PARKA_TRIM: '#f5efe6',
+  PANTS_MAIN: '#2b3e59',
+  PANTS_SHADE: '#192538',
+  BOOT_DARK: '#241914',
+  TOQUE_MAIN: '#f5b82e',
+  TOQUE_STRIPE: '#d94141',
+  TOQUE_POM: '#fff6d6',
+  SCARF_MAIN: '#2ec4b6',
+  SCARF_STRIPE: '#cbf3f0',
+  MITT_MAIN: '#3b5dc9',
+  MITT_HI: '#73eff7',
+  CARROT_HI: '#ff9e3b',
+  CARROT_MAIN: '#f26a1b',
+  CARROT_SHADE: '#b54109',
+  CHARCOAL: '#181c26',
+  TWIG_BARK: '#4f311c'
+};
+
+(function drawPixelButtonIcons() {
+  const mCan = document.getElementById('iconMenuCanvas');
+  const mg = mCan.getContext('2d');
+  mg.imageSmoothingEnabled = false;
+  mg.fillStyle = '#8be8ff';
+  mg.fillRect(2, 3, 10, 2);
+  mg.fillRect(2, 6, 10, 2);
+  mg.fillRect(2, 9, 10, 2);
+
+  const rCan = document.getElementById('iconResetCanvas');
+  const rg = rCan.getContext('2d');
+  rg.imageSmoothingEnabled = false;
+  rg.fillStyle = '#ffd166';
+  rg.fillRect(4, 2, 6, 2);
+  rg.fillRect(2, 4, 2, 6);
+  rg.fillRect(4, 10, 6, 2);
+  rg.fillRect(10, 8, 2, 2);
+  rg.fillRect(9, 1, 2, 5);
+  rg.fillRect(8, 2, 4, 2);
+
+  drawAudioIcon();
+})();
+
+const PIP_COUNT = 44;
+(function initPowerPips() {
+  const track = document.getElementById('powerTrack');
+  const marker = document.getElementById('lockMarker');
+  for (let i = 0; i < PIP_COUNT; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'pixel-pip';
+    track.insertBefore(pip, marker);
+  }
+})();
+
+// ============================================================================
+// SWAPPABLE MULTI-PiP VIEWPORTS REGISTRY
+// ============================================================================
+let mainViewportTarget = 'MOUNTAIN';
+
+const PIP_SLOTS = [
+  { key: 'kickedItem', label: 'BALL / SLED', canvasId: 'pipKickedItem', statId: null,            zoom: 0.92 },
+  { key: 'smBase',     label: 'SM BASE',     canvasId: 'pipSmBase',     statId: 'hudSmBase',     zoom: 0.78 },
+  { key: 'smMid',      label: 'SM MID',      canvasId: 'pipSmMid',      statId: 'hudSmMid',      zoom: 0.86 },
+  { key: 'smHead',     label: 'SM HEAD',     canvasId: 'pipSmHead',     statId: 'hudSmHead',     zoom: 0.94 },
+  { key: 'smCarrot',   label: 'CARROT',      canvasId: 'pipSmCarrot',   statId: 'hudSmCarrot',   zoom: 1.18 },
+  { key: 'person',     label: 'BUILDER',     canvasId: 'pipPerson',     statId: 'hudPersonDist', zoom: 0.54 },
+  { key: 'toque',      label: 'TOQUE',       canvasId: 'pipToque',      statId: 'hudToqueDist',  zoom: 1.02 },
+  { key: 'scarf',      label: 'SCARF',       canvasId: 'pipScarf',      statId: 'hudScarfDist',  zoom: 0.92 },
+  { key: 'mittL',      label: 'L-MITT',      canvasId: 'pipMittL',      statId: 'hudMittLDist',  zoom: 1.10 },
+  { key: 'mittR',      label: 'R-MITT',      canvasId: 'pipMittR',      statId: 'hudMittRDist',  zoom: 1.10 }
+];
+
+const mountainPipCanvas = document.getElementById('pipMountainView');
+const mountainPipCtx = mountainPipCanvas.getContext('2d');
+mountainPipCtx.imageSmoothingEnabled = false;
+
+for (const slot of PIP_SLOTS) {
+  slot.canvas = document.getElementById(slot.canvasId);
+  slot.ctx = slot.canvas.getContext('2d');
+  slot.ctx.imageSmoothingEnabled = false;
+  slot.canvas.addEventListener('click', () => {
+    ChiptuneAudio.playUiBlip(true);
+    swapMainViewportTarget(slot.key);
+  });
+}
+
+mountainPipCanvas.addEventListener('click', () => {
+  ChiptuneAudio.playUiBlip(false);
+  swapMainViewportTarget('MOUNTAIN');
+});
+
+function swapMainViewportTarget(targetKey) {
+  if (gamePhase === 'CUTSCENE') return;
+  if (mainViewportTarget === targetKey) {
+    mainViewportTarget = 'MOUNTAIN';
+  } else {
+    mainViewportTarget = targetKey;
+  }
+  syncSwappablePipClasses();
+}
+
+function syncSwappablePipClasses() {
+  const hudCamEl = document.getElementById('hudViewMode');
+  if (mainViewportTarget === 'MOUNTAIN') {
+    hudCamEl.textContent = wideViewMode ? 'WIDE 16:9' : 'MOUNTAIN';
+    mountainPipCanvas.style.display = 'none';
+    for (const slot of PIP_SLOTS) {
+      slot.canvas.classList.remove('active-main-swap');
+    }
+  } else {
+    const activeSlot = PIP_SLOTS.find((s) => s.key === mainViewportTarget);
+    hudCamEl.textContent = activeSlot ? activeSlot.label : 'TRACKING';
+    const pipBarActive = document.getElementById('subHudBar').classList.contains('pip-active');
+    mountainPipCanvas.style.display = pipBarActive ? 'block' : 'none';
+    for (const slot of PIP_SLOTS) {
+      slot.canvas.classList.toggle('active-main-swap', slot.key === mainViewportTarget);
+    }
+  }
+}
+
+function createRng(seed = 20261128) {
+  let s = seed >>> 0;
+  return function () {
+    s = (s + 0x6D2B79F5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function hash2D(ix, iy) {
+  let n = Math.imul(ix, 374761393) + Math.imul(iy, 668265263);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+// ============================================================================
+// VALLEY LANDMARK COORDINATES & GAME STATE
+// ============================================================================
+const engine = Engine.create();
+engine.gravity.y = TUNING.GRAVITY_Y;
+engine.positionIterations = 18;
+engine.velocityIterations = 16;
+
+const FLAT_START_X = TUNING.SLOPE_ORIGIN_X + TUNING.MOUNTAIN_SLOPE_LENGTH;
+const SLOWMO_TRIGGER_X = TUNING.SLOPE_ORIGIN_X + TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOWMO_START_FRACTION;
+const PERSON_STAND_X = FLAT_START_X + TUNING.PERSON_OFFSET_ON_FLAT;
+const SNOWMAN_STAND_X = PERSON_STAND_X + TUNING.SNOWMAN_OFFSET_FROM_PERSON;
+
+const TOBOGGAN_RAGDOLL_X =
+  TUNING.CLIFF_LIP_X + (PERSON_STAND_X - TUNING.CLIFF_LIP_X) * TUNING.TOBOGGAN_RAGDOLL_COURSE_PCT;
+
+const POND_START_X = FLAT_START_X + TUNING.POND_START_METERS * TUNING.PIXELS_PER_METER;
+const POND_WIDTH_PX = TUNING.POND_LENGTH_METERS * TUNING.PIXELS_PER_METER;
+const POND_END_X = POND_START_X + POND_WIDTH_PX;
+
+const POND_BOULDERS_X = POND_END_X + 26;
+const TALL_SPRUCE_X = POND_END_X + 82;
+
+const OPPOSITE_SLOPE_START_X = TALL_SPRUCE_X + TUNING.OPPOSITE_SLOPE_GAP_METERS * TUNING.PIXELS_PER_METER;
+const COURSE_END_X = OPPOSITE_SLOPE_START_X + TUNING.OPPOSITE_SLOPE_SPAN_PX;
+
+let gamePhase = 'CUTSCENE';
+let cutsceneElapsed = 0;
+let buildPatSparkTimer = 0;
+let barnWipeCoverEnd = 1.0;
+
+let activeProjectileType = 'SNOWBALL'; // 'SNOWBALL' | 'TOBOGGAN'
+let wideViewMode = false;
+
+let menuModalOpen = false;
+let menuSelectionIndex = 1;
+
+// WinterWonderland 3-Goal Level Checklist State (persists across runs in this load)
+const levelChecklist = {
+  builderLaunchedOut: false,
+  birdsDisrupted85: false,
+  mismatchedMitts: false
+};
+let checklistOpen = false;
+
+let slowMoStage = 'NORMAL';
+let simTimeScale = 1.0;
+let rampUpStartScale = 0.33;
+let rampUpElapsed = 0;
+let personWasFlyingRight = false;
+
+let selectedAngleDeg = 24;
+let selectedArc = 0.60;
+let powerTapStep = 0;
+let raisingPower = 0;
+let yetiLegState = 0;
+let yetiKickAnimTimer = 0;
+
+let snowballBody = null;
+let snowRadius = TUNING.INITIAL_SNOW_RADIUS;
+let snowballDispersed = false;
+let lastDispersedPos = { x: PERSON_STAND_X, y: 0 };
+let snowballIntegrityPct = 100;
+
+// Canadiana Wooden Toboggan + Nordic/Buffalo-Plaid Rider Rig
+let tobogganRig = null;
+
+let prevBallX = 0;
+let onSnowContactFrames = 0;
+
+let ragdoll = null;
+let snowman = null;
+let pondShoreObjects = [];
+let flyingBirds = [];
+let valleySparkles = [];
+let nulledItems = new Set();
+
+let ragdollStopTimer = 0;
+let maxSlopeDistMeters = 0;
+
+let terrainPts = [];
+let slopeFeatures = [];
+let farPeaks = [];
+let midPeaks = [];
+let skyClouds = [];
+let particles = [];
+let snowFlakes = [];
+let shakeAmount = 0;
+
+const mountainCam = {
+  x: 0,
+  y: 0,
+  zoom: 1.0
+};
+
+const keys = { up: false, down: false, left: false, right: false };
+
+// ============================================================================
+// VALLEY ELEVATION PROFILE
+// ============================================================================
+function getFlatFloorY() {
+  return TUNING.SLOPE_ORIGIN_Y + TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOPE_GRADE;
+}
+
+function getSlopeElevation(x) {
+  if (x <= TUNING.SLOPE_ORIGIN_X) {
+    return TUNING.SLOPE_ORIGIN_Y;
+  }
+
+  const rel = x - TUNING.SLOPE_ORIGIN_X;
+  const flatY = getFlatFloorY();
+
+  if (rel <= TUNING.MOUNTAIN_SLOPE_LENGTH) {
+    const t = rel / TUNING.MOUNTAIN_SLOPE_LENGTH;
+    const linearDrop = rel * TUNING.SLOPE_GRADE;
+    const smoothRoll =
+      Math.sin(rel * 0.00085) * 36 * (1 - t * 0.72) +
+      Math.cos(rel * 0.0021) * 11 * (1 - t * 0.82);
+
+    const rawY = TUNING.SLOPE_ORIGIN_Y + linearDrop + smoothRoll;
+    if (t > 0.88) {
+      const blend = (t - 0.88) / 0.12;
+      const smoothBlend = blend * blend * (3 - 2 * blend);
+      return rawY * (1 - smoothBlend) + flatY * smoothBlend;
+    }
+    return rawY;
+  }
+
+  if (x <= OPPOSITE_SLOPE_START_X) {
+    return flatY;
+  }
+
+  const oppRel = Math.min(TUNING.OPPOSITE_SLOPE_SPAN_PX, x - OPPOSITE_SLOPE_START_X);
+  const tOpp = oppRel / TUNING.OPPOSITE_SLOPE_SPAN_PX;
+  const rise = TUNING.OPPOSITE_SLOPE_RISE_PX * Math.pow(tOpp, 1.38);
+  return flatY - rise;
+}
+
+function getSlopeAngleAt(x) {
+  const y1 = getSlopeElevation(x - 16);
+  const y2 = getSlopeElevation(x + 16);
+  return Math.atan2(y2 - y1, 32);
+}
+
+function getMountainWideShot(viewW, viewH) {
+  const minX = TUNING.CLIFF_LIP_X - 280;
+  const maxX = PERSON_STAND_X + 420;
+  const minY = TUNING.CLIFF_TOP_Y - 160;
+  const maxY = getFlatFloorY() + 180;
+
+  const spanX = maxX - minX;
+  const spanY = maxY - minY;
+  const wideZoom = Math.min(viewW / spanX, viewH / spanY);
+
+  return {
+    x: (minX + maxX) * 0.5,
+    y: (minY + maxY) * 0.5,
+    zoom: wideZoom
+  };
+}
+
+function getValleyArenaWideShot(viewW, viewH) {
+  const leftBoundX = FLAT_START_X - 180;
+  const rightBoundX = COURSE_END_X - 40;
+  const flatY = getFlatFloorY();
+
+  const spanX = rightBoundX - leftBoundX;
+  const zoomForValley = viewW / spanX;
+  const visibleWorldH = viewH / zoomForValley;
+
+  const centerX = (leftBoundX + rightBoundX) * 0.5;
+  const centerY = flatY - visibleWorldH * 0.34;
+
+  return {
+    x: centerX,
+    y: centerY,
+    zoom: zoomForValley
+  };
+}
+
+function buildScenicLayers(rng) {
+  farPeaks = [];
+  for (let i = 0; i < 46; i++) {
+    farPeaks.push({
+      x: -700 + i * 950,
+      y: 230 + Math.min(i, 25) * 310 + (rng() - 0.5) * 140,
+      w: 760 + rng() * 520,
+      h: 480 + rng() * 340,
+      jagSeed: Math.floor(rng() * 1000)
+    });
+  }
+
+  midPeaks = [];
+  for (let i = 0; i < 56; i++) {
+    midPeaks.push({
+      x: -500 + i * 740,
+      y: 310 + Math.min(i, 32) * 280 + (rng() - 0.5) * 120,
+      w: 580 + rng() * 380,
+      h: 300 + rng() * 220,
+      jagSeed: Math.floor(rng() * 1000)
+    });
+  }
+
+  skyClouds = [];
+  for (let i = 0; i < 28; i++) {
+    skyClouds.push({
+      x: rng() * 2400,
+      y: 22 + rng() * 110,
+      w: 56 + rng() * 84,
+      spd: 2.5 + rng() * 4.5
+    });
+  }
+
+  snowFlakes = [];
+  for (let i = 0; i < TUNING.SNOWFLAKE_COUNT; i++) {
+    snowFlakes.push({
+      x: rng(),
+      y: rng(),
+      vy: 0.13 + rng() * 0.22,
+      vx: -0.05 + rng() * 0.1,
+      sz: rng() > 0.72 ? 2 : 1
+    });
+  }
+
+  slopeFeatures = [];
+  for (let i = 0; i < terrainPts.length - 1; i++) {
+    if (i % 2 !== 0) {
+      slopeFeatures.push(null);
+      continue;
+    }
+    const p = terrainPts[i];
+    const shelfCount = 3 + (i % 3);
+    const shelves = [];
+    for (let s = 0; s < shelfCount; s++) {
+      const depth = 26 + s * 38 + rng() * 22;
+      const w = 24 + rng() * 38;
+      const h = 10 + rng() * 16;
+      const isBoulder = rng() > 0.45;
+      shelves.push({
+        dx: (rng() - 0.5) * 28,
+        depth,
+        w,
+        h,
+        isBoulder
+      });
+    }
+    slopeFeatures.push({
+      x: p.x,
+      y: p.y,
+      shelves
+    });
+  }
+}
+
+// ============================================================================
+// 1.75x TALL POND SPRUCE, BOULDERS & DENSE BACKWALL TREELINE WITH BIRD TRIGGERS
+// ============================================================================
+function spawnValleyBackstopScenery() {
+  for (const obj of pondShoreObjects) {
+    World.remove(engine.world, obj.body);
+  }
+  pondShoreObjects = [];
+
+  const flatY = getFlatFloorY();
+
+  const boulderSpecs = [
+    { x: POND_BOULDERS_X,      w: 38, h: 30, r: 9 },
+    { x: POND_BOULDERS_X + 28, w: 28, h: 22, r: 7 }
+  ];
+  for (const bs of boulderSpecs) {
+    const bBody = Bodies.rectangle(bs.x, flatY - bs.h * 0.46, bs.w, bs.h, {
+      isStatic: true,
+      friction: 0.65,
+      restitution: 0.35,
+      chamfer: { radius: bs.r },
+      label: 'pondBoulder'
+    });
+    World.add(engine.world, bBody);
+    pondShoreObjects.push({
+      kind: 'BOULDER',
+      body: bBody,
+      x: bs.x,
+      baseY: flatY,
+      w: bs.w,
+      h: bs.h
+    });
+  }
+
+  const spruceH = TUNING.POND_SPRUCE_HEIGHT;
+  const spruceW = 84;
+  const spruceBody = Bodies.rectangle(TALL_SPRUCE_X, flatY - spruceH * 0.48, 28, spruceH * 0.92, {
+    isStatic: true,
+    friction: 0.70,
+    restitution: 0.25,
+    label: 'tallSpruce'
+  });
+  World.add(engine.world, spruceBody);
+  pondShoreObjects.push({
+    kind: 'SPRUCE',
+    body: spruceBody,
+    x: TALL_SPRUCE_X,
+    baseY: flatY,
+    w: spruceW,
+    h: spruceH,
+    isBackwallTree: true,
+    birdsFlushed: false,
+    birdSpecies: 'BLUEJAY'
+  });
+
+  const speciesCycle = ['CARDINAL', 'BLUEJAY', 'WOODPECKER'];
+  const denseOffsets = [95, 205, 315, 430, 545, 665, 785, 910, 1035, 1145];
+  for (let i = 0; i < denseOffsets.length; i++) {
+    const tx = OPPOSITE_SLOPE_START_X + denseOffsets[i];
+    const ty = getSlopeElevation(tx);
+    const th = 96 + (i % 3) * 26;
+    const tw = 40 + (i % 3) * 9;
+    const tBody = Bodies.rectangle(tx, ty - th * 0.45, 18, th * 0.86, {
+      isStatic: true,
+      friction: 0.65,
+      restitution: 0.25,
+      label: 'slopeSpruce'
+    });
+    World.add(engine.world, tBody);
+    pondShoreObjects.push({
+      kind: 'SPRUCE',
+      body: tBody,
+      x: tx,
+      baseY: ty,
+      w: tw,
+      h: th,
+      isBackwallTree: true,
+      birdsFlushed: false,
+      birdSpecies: speciesCycle[i % speciesCycle.length]
+    });
+  }
+}
+
+function flushBirdsFromTree(treeObj) {
+  if (!treeObj || treeObj.birdsFlushed) return;
+  treeObj.birdsFlushed = true;
+
+  ChiptuneAudio.playTreeRustleAndBirds(treeObj.birdSpecies);
+
+  const speciesList = ['CARDINAL', 'BLUEJAY', 'WOODPECKER'];
+  const birdCount = 3 + Math.floor(Math.random() * 2);
+
+  for (let i = 0; i < birdCount; i++) {
+    const sp = i === 0 ? treeObj.birdSpecies : speciesList[(i + Math.floor(Math.random() * 3)) % 3];
+    const flyLeft = Math.random() > 0.35;
+    flyingBirds.push({
+      species: sp,
+      x: treeObj.x + (Math.random() - 0.5) * treeObj.w * 0.5,
+      y: treeObj.baseY - treeObj.h * (0.45 + Math.random() * 0.42),
+      vx: (flyLeft ? -1 : 1) * (55 + Math.random() * 55),
+      vy: -(48 + Math.random() * 42),
+      flapPhase: Math.random() * Math.PI * 2,
+      flapSpeed: 15 + Math.random() * 7,
+      life: 6.5
+    });
+  }
+
+  spawnSnowBurst(treeObj.x, treeObj.baseY - treeObj.h * 0.55, 8, 3.6);
+  evaluateWinterWonderlandChecklist();
+}
+
+// ============================================================================
+// WINTERWONDERLAND LEVEL CHECKLIST EVALUATION
+// 1) Launch the builder out of the mountain range
+// 2) Disrupt all birds (85% threshold of backwall trees)
+// 3) Mis-Matched Mitts — Right mitt lands left of the left mitt
+// ============================================================================
+function evaluateWinterWonderlandChecklist() {
+  let newlyCompleted = false;
+
+  // Goal 1: Builder launched out of the mountain range
+  if (!levelChecklist.builderLaunchedOut) {
+    if (nulledItems.has('person') || (ragdoll && ragdoll.torso.position.x > COURSE_END_X)) {
+      levelChecklist.builderLaunchedOut = true;
+      newlyCompleted = true;
+    }
+  }
+
+  // Goal 2: Disrupt >= 85% of backwall trees with birds
+  const backwallTrees = pondShoreObjects.filter((o) => o.isBackwallTree);
+  const totalTrees = backwallTrees.length;
+  const flushedCount = backwallTrees.filter((o) => o.birdsFlushed).length;
+  const thresholdCount = Math.ceil(totalTrees * 0.85);
+  document.getElementById('chkText2').textContent =
+    `Disrupt all birds (${flushedCount}/${totalTrees} trees)`;
+
+  if (!levelChecklist.birdsDisrupted85 && totalTrees > 0 && flushedCount >= thresholdCount) {
+    levelChecklist.birdsDisrupted85 = true;
+    newlyCompleted = true;
+  }
+
+  // Goal 3: Mis-Matched Mitts — Right mitt lands left of the left mitt
+  if (!levelChecklist.mismatchedMitts && ragdoll && ragdoll.hit) {
+    const mittLSettled =
+      nulledItems.has('mittL') ||
+      (Math.hypot(ragdoll.mittL.velocity.x, ragdoll.mittL.velocity.y) < 0.35 &&
+       ragdoll.mittL.position.y > getSlopeElevation(ragdoll.mittL.position.x) - 18);
+    const mittRSettled =
+      nulledItems.has('mittR') ||
+      (Math.hypot(ragdoll.mittR.velocity.x, ragdoll.mittR.velocity.y) < 0.35 &&
+       ragdoll.mittR.position.y > getSlopeElevation(ragdoll.mittR.position.x) - 18);
+
+    if (mittLSettled && mittRSettled && ragdoll.mittR.position.x < ragdoll.mittL.position.x - 4) {
+      levelChecklist.mismatchedMitts = true;
+      newlyCompleted = true;
+    }
+  }
+
+  if (newlyCompleted) {
+    ChiptuneAudio.playGoalChime();
+  }
+
+  syncChecklistUI();
+}
+
+function syncChecklistUI() {
+  const g1 = levelChecklist.builderLaunchedOut;
+  const g2 = levelChecklist.birdsDisrupted85;
+  const g3 = levelChecklist.mismatchedMitts;
+  const doneCount = (g1 ? 1 : 0) + (g2 ? 1 : 0) + (g3 ? 1 : 0);
+
+  document.getElementById('hudChecklistCount').textContent = `${doneCount}/3`;
+  const trigger = document.getElementById('btnChecklist');
+  trigger.classList.toggle('complete', doneCount === 3);
+
+  document.getElementById('chkGoal1').classList.toggle('done', g1);
+  document.getElementById('chkBox1').textContent = g1 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkGoal2').classList.toggle('done', g2);
+  document.getElementById('chkBox2').textContent = g2 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkGoal3').classList.toggle('done', g3);
+  document.getElementById('chkBox3').textContent = g3 ? '[✓]' : '[ ]';
+
+  document.getElementById('chkAllDoneBanner').classList.toggle('visible', doneCount === 3);
+}
+
+// ============================================================================
+// CLASSIC 3-BALL SNOWMAN & ARTICULATED RAGDOLL PERSON
+// ============================================================================
+function spawnClassicSnowman() {
+  if (snowman) {
+    for (const c of snowman.allConstraints) World.remove(engine.world, c);
+    for (const b of snowman.allBodies) World.remove(engine.world, b);
+    snowman = null;
+  }
+
+  const sx = SNOWMAN_STAND_X;
+  const groundY = getSlopeElevation(sx);
+  const snowmanGroup = Body.nextGroup(true);
+
+  const rBase = 12.5;
+  const rMid = 9.5;
+  const rHead = 7.5;
+
+  const yBase = groundY - rBase;
+  const yMid = yBase - rBase - rMid + 2.5;
+  const yHead = yMid - rMid - rHead + 2.0;
+
+  const baseBall = Bodies.circle(sx, yBase, rBase, {
+    collisionFilter: { group: snowmanGroup },
+    density: 0.0026,
+    friction: 0.34,
+    frictionAir: 0.008,
+    restitution: 0.14,
+    label: 'snowmanBase'
+  });
+
+  const midBall = Bodies.circle(sx, yMid, rMid, {
+    collisionFilter: { group: snowmanGroup },
+    density: 0.0020,
+    friction: 0.32,
+    frictionAir: 0.008,
+    restitution: 0.16,
+    label: 'snowmanMid'
+  });
+
+  const headBall = Bodies.circle(sx, yHead, rHead, {
+    collisionFilter: { group: snowmanGroup },
+    density: 0.0016,
+    friction: 0.32,
+    frictionAir: 0.008,
+    restitution: 0.18,
+    label: 'snowmanHead'
+  });
+
+  const carrotNose = Bodies.rectangle(sx + rHead + 3.5, yHead - 0.5, 10, 4, {
+    collisionFilter: { group: snowmanGroup },
+    density: 0.0008,
+    friction: 0.40,
+    frictionAir: 0.012,
+    restitution: 0.25,
+    chamfer: { radius: 1.5 },
+    label: 'carrotNose'
+  });
+
+  const cBaseMid = Constraint.create({
+    bodyA: baseBall, pointA: { x: 0, y: -rBase + 2 },
+    bodyB: midBall, pointB: { x: 0, y: rMid - 2 },
+    stiffness: 0.42, damping: 0.08, length: 1
+  });
+
+  const cMidHead = Constraint.create({
+    bodyA: midBall, pointA: { x: 0, y: -rMid + 2 },
+    bodyB: headBall, pointB: { x: 0, y: rHead - 2 },
+    stiffness: 0.42, damping: 0.08, length: 1
+  });
+
+  const cSnowStandBrace = Constraint.create({
+    pointA: { x: sx, y: yHead - 2 },
+    bodyB: headBall,
+    pointB: { x: 0, y: 0 },
+    stiffness: 0.25,
+    length: 0
+  });
+
+  const cCarrotAttach = Constraint.create({
+    bodyA: headBall, pointA: { x: rHead - 1, y: -0.5 },
+    bodyB: carrotNose, pointB: { x: -4, y: 0 },
+    stiffness: 0.9,
+    length: 0
+  });
+
+  const cCarrotAngleBrace = Constraint.create({
+    bodyA: headBall, pointA: { x: rHead + 5, y: -0.5 },
+    bodyB: carrotNose, pointB: { x: 3, y: 0 },
+    stiffness: 0.85,
+    length: 0
+  });
+
+  const snowBalls = [baseBall, midBall, headBall];
+  const allBodies = [...snowBalls, carrotNose];
+  const breakableConstraints = [cSnowStandBrace, cCarrotAttach, cCarrotAngleBrace, cBaseMid, cMidHead];
+  const allConstraints = [...breakableConstraints];
+
+  World.add(engine.world, [...allBodies, ...allConstraints]);
+
+  snowman = {
+    baseBall,
+    midBall,
+    headBall,
+    carrotNose,
+    rBase,
+    rMid,
+    rHead,
+    snowBalls,
+    allBodies,
+    breakableConstraints,
+    allConstraints,
+    hit: false,
+    originX: sx
+  };
+}
+
+function triggerSnowmanRagdollBurst(launchVx, powerBonus) {
+  if (!snowman || snowman.hit) return;
+  snowman.hit = true;
+
+  for (const bc of snowman.breakableConstraints) {
+    World.remove(engine.world, bc);
+  }
+
+  for (const b of snowman.allBodies) {
+    b.collisionFilter.group = 0;
+  }
+
+  Body.setVelocity(snowman.baseBall, { x: launchVx * 0.88, y: -12.5 * powerBonus });
+  Body.setAngularVelocity(snowman.baseBall, 0.26);
+
+  Body.setVelocity(snowman.midBall, { x: launchVx * 1.06, y: -18.0 * powerBonus });
+  Body.setAngularVelocity(snowman.midBall, -0.34);
+
+  Body.setVelocity(snowman.headBall, { x: launchVx * 1.18, y: -22.5 * powerBonus });
+  Body.setAngularVelocity(snowman.headBall, 0.42);
+
+  Body.setVelocity(snowman.carrotNose, { x: launchVx * 1.40, y: -24.5 * powerBonus });
+  Body.setAngularVelocity(snowman.carrotNose, 0.72);
+}
+
+function spawnEndMountainPerson() {
+  if (ragdoll) {
+    for (const c of ragdoll.allConstraints) World.remove(engine.world, c);
+    for (const b of ragdoll.allBodies) World.remove(engine.world, b);
+    ragdoll = null;
+  }
+
+  const px0 = PERSON_STAND_X;
+  const groundY = getSlopeElevation(px0);
+  const limbGroup = Body.nextGroup(true);
+
+  const commonLimb = {
+    collisionFilter: { group: limbGroup },
+    friction: TUNING.RAGDOLL_GROUND_FRICTION,
+    frictionAir: TUNING.RAGDOLL_AIR_DRAG,
+    restitution: 0.14
+  };
+
+  const torso = Bodies.rectangle(px0, groundY - 34, 18, 26, {
+    ...commonLimb,
+    density: 0.0032,
+    chamfer: { radius: 4 },
+    label: 'ragdollTorso'
+  });
+
+  const head = Bodies.circle(px0, groundY - 54, 8, {
+    ...commonLimb,
+    density: 0.0022,
+    label: 'ragdollHead'
+  });
+
+  const armL = Bodies.rectangle(px0 - 11, groundY - 34, 7, 18, {
+    ...commonLimb,
+    density: 0.0016,
+    label: 'ragdollArm'
+  });
+  const armR = Bodies.rectangle(px0 + 11, groundY - 34, 7, 18, {
+    ...commonLimb,
+    density: 0.0016,
+    label: 'ragdollArm'
+  });
+
+  const legL = Bodies.rectangle(px0 - 5, groundY - 12, 7, 22, {
+    ...commonLimb,
+    density: 0.0024,
+    label: 'ragdollLeg'
+  });
+  const legR = Bodies.rectangle(px0 + 5, groundY - 12, 7, 22, {
+    ...commonLimb,
+    density: 0.0024,
+    label: 'ragdollLeg'
+  });
+
+  const toque = Bodies.rectangle(px0, groundY - 64, 16, 10, {
+    collisionFilter: { group: limbGroup },
+    density: 0.0007,
+    friction: 0.45,
+    frictionAir: 0.015,
+    restitution: 0.18,
+    label: 'gearToque'
+  });
+
+  const scarfOpts = {
+    collisionFilter: { group: limbGroup },
+    density: 0.0007,
+    friction: 0.65,
+    frictionStatic: 0.85,
+    frictionAir: 0.024,
+    restitution: 0.0,
+    slop: 0.02,
+    label: 'gearScarf'
+  };
+  const scarf1 = Bodies.rectangle(px0 + 1, groundY - 45, 14, 6, scarfOpts);
+  const scarf2 = Bodies.rectangle(px0 + 11, groundY - 43, 12, 5, scarfOpts);
+  const scarf3 = Bodies.rectangle(px0 + 20, groundY - 40, 11, 5, scarfOpts);
+
+  const mittL = Bodies.circle(px0 - 12, groundY - 23, 5, {
+    collisionFilter: { group: limbGroup },
+    density: 0.0009,
+    friction: 0.45,
+    frictionAir: 0.014,
+    restitution: 0.22,
+    label: 'gearMittL'
+  });
+  const mittR = Bodies.circle(px0 + 12, groundY - 23, 5, {
+    collisionFilter: { group: limbGroup },
+    density: 0.0009,
+    friction: 0.45,
+    frictionAir: 0.014,
+    restitution: 0.22,
+    label: 'gearMittR'
+  });
+
+  const cNeck = Constraint.create({
+    bodyA: torso, pointA: { x: 0, y: -13 },
+    bodyB: head, pointB: { x: 0, y: 7 },
+    stiffness: 0.65, damping: 0.16, length: 1
+  });
+  const cShoulderL = Constraint.create({
+    bodyA: torso, pointA: { x: -9, y: -10 },
+    bodyB: armL, pointB: { x: 0, y: -7 },
+    stiffness: 0.55, damping: 0.14, length: 1
+  });
+  const cShoulderR = Constraint.create({
+    bodyA: torso, pointA: { x: 9, y: -10 },
+    bodyB: armR, pointB: { x: 0, y: -7 },
+    stiffness: 0.55, damping: 0.14, length: 1
+  });
+  const cHipL = Constraint.create({
+    bodyA: torso, pointA: { x: -5, y: 12 },
+    bodyB: legL, pointB: { x: 0, y: -9 },
+    stiffness: 0.62, damping: 0.16, length: 1
+  });
+  const cHipR = Constraint.create({
+    bodyA: torso, pointA: { x: 5, y: 12 },
+    bodyB: legR, pointB: { x: 0, y: -9 },
+    stiffness: 0.62, damping: 0.16, length: 1
+  });
+  const cScarfLink1 = Constraint.create({
+    bodyA: scarf1, pointA: { x: 5, y: 0 },
+    bodyB: scarf2, pointB: { x: -4, y: 0 },
+    stiffness: 0.45, damping: 0.35, length: 2
+  });
+  const cScarfLink2 = Constraint.create({
+    bodyA: scarf2, pointA: { x: 4, y: 0 },
+    bodyB: scarf3, pointB: { x: -4, y: 0 },
+    stiffness: 0.45, damping: 0.35, length: 2
+  });
+
+  const cStandBrace = Constraint.create({
+    pointA: { x: px0, y: groundY - 56 },
+    bodyB: head,
+    pointB: { x: 0, y: 0 },
+    stiffness: 0.18,
+    length: 0
+  });
+  const cHoldToque = Constraint.create({
+    bodyA: head, pointA: { x: 0, y: -7 },
+    bodyB: toque, pointB: { x: 0, y: 4 },
+    stiffness: 0.85, length: 0
+  });
+  const cHoldScarf = Constraint.create({
+    bodyA: torso, pointA: { x: 0, y: -12 },
+    bodyB: scarf1, pointB: { x: -3, y: 0 },
+    stiffness: 0.85, length: 0
+  });
+  const cHoldMittL = Constraint.create({
+    bodyA: armL, pointA: { x: 0, y: 9 },
+    bodyB: mittL, pointB: { x: 0, y: -2 },
+    stiffness: 0.85, length: 0
+  });
+  const cHoldMittR = Constraint.create({
+    bodyA: armR, pointA: { x: 0, y: 9 },
+    bodyB: mittR, pointB: { x: 0, y: -2 },
+    stiffness: 0.85, length: 0
+  });
+
+  const personParts = [torso, head, armL, armR, legL, legR];
+  const scarfParts = [scarf1, scarf2, scarf3];
+  const gearParts = [toque, scarf1, scarf2, scarf3, mittL, mittR];
+  const allBodies = [...personParts, ...gearParts];
+  const breakableConstraints = [cStandBrace, cHoldToque, cHoldScarf, cHoldMittL, cHoldMittR];
+  const permanentConstraints = [cNeck, cShoulderL, cShoulderR, cHipL, cHipR, cScarfLink1, cScarfLink2];
+  const allConstraints = [...permanentConstraints, ...breakableConstraints];
+
+  World.add(engine.world, [...allBodies, ...allConstraints]);
+
+  ragdoll = {
+    torso, head, armL, armR, legL, legR,
+    toque, scarf1, scarf2, scarf3, mittL, mittR,
+    personParts, scarfParts, gearParts, allBodies,
+    breakableConstraints, allConstraints,
+    hit: false,
+    settled: false,
+    originX: px0
+  };
+}
+
+// ============================================================================
+// CLASSIC CANADIANA WOODEN TOBOGGAN + NORDIC/BUFFALO-PLAID RIDER
+// Single unified rigid sled+rider body during flight & posed downhill run (soars true to launch angle!),
+// then releases the articulated ragdoll rider from the wooden toboggan at 99% course!
+// ============================================================================
+function cleanupTobogganRig() {
+  if (!tobogganRig) return;
+  if (tobogganRig.joints) {
+    for (const c of tobogganRig.joints) World.remove(engine.world, c);
+  }
+  for (const b of tobogganRig.allBodies) World.remove(engine.world, b);
+  tobogganRig = null;
+}
+
+function spawnCanadianaToboggan(startX, topY) {
+  cleanupTobogganRig();
+
+  const sc = TUNING.TOBOGGAN_SCALE;
+  const centerY = topY - 12 * sc;
+
+  // Single unified physical body while posed: soars cleanly on true ballistic trajectory off the cliff
+  // with zero internal constraint rubber-banding!
+  const sledBody = Bodies.rectangle(startX, centerY, 44 * sc, 18 * sc, {
+    friction: 0.0,
+    frictionStatic: 0.0,
+    frictionAir: 0.00015,
+    restitution: 0.08,
+    chamfer: { radius: 4 * sc },
+    slop: 0.005,
+    label: 'tobogganSled'
+  });
+  Body.setMass(sledBody, 7.2);
+  Body.setStatic(sledBody, true);
+  World.add(engine.world, sledBody);
+
+  tobogganRig = {
+    sledBody,
+    released: false,
+    hasLandedOnSlope: false,
+    riderParts: null,
+    joints: null,
+    allBodies: [sledBody]
+  };
+  snowballBody = sledBody;
+}
+
+// Release the Nordic-meets-Buffalo-Plaid rider from the wooden toboggan at 99% course into full ragdoll!
+function releaseRiderFromTobogganAt99Percent() {
+  if (!tobogganRig || tobogganRig.released) return;
+  tobogganRig.released = true;
+  ChiptuneAudio.playTobogganRelease();
+
+  const sled = tobogganRig.sledBody;
+  const sx = sled.position.x;
+  const sy = sled.position.y;
+  const vx = sled.velocity.x;
+  const vy = sled.velocity.y;
+  const sc = TUNING.TOBOGGAN_SCALE;
+
+  // Re-tune the wooden toboggan itself so it slides & tumbles independently
+  sled.friction = 0.25;
+  sled.frictionAir = 0.003;
+  Body.setMass(sled, 2.8);
+  Body.setVelocity(sled, { x: vx * 1.12, y: vy - 2.5 });
+  Body.setAngularVelocity(sled, 0.12);
+
+  // Spawn articulated ragdoll rider directly from the seated toboggan position
+  const riderGroup = Body.nextGroup(true);
+  const rOpts = {
+    collisionFilter: { group: riderGroup },
+    friction: 0.28,
+    frictionAir: 0.004,
+    restitution: 0.18
+  };
+
+  const torso = Bodies.rectangle(sx - 4 * sc, sy - 16 * sc, 15 * sc, 21 * sc, {
+    ...rOpts, chamfer: { radius: 3 * sc }, label: 'tobRiderTorso'
+  });
+  Body.setMass(torso, 2.8);
+
+  const head = Bodies.circle(sx - 3 * sc, sy - 31 * sc, 6.5 * sc, {
+    ...rOpts, label: 'tobRiderHead'
+  });
+  Body.setMass(head, 0.9);
+
+  const armL = Bodies.rectangle(sx + 2 * sc, sy - 16 * sc, 5.5 * sc, 14 * sc, {
+    ...rOpts, label: 'tobRiderArm'
+  });
+  Body.setMass(armL, 0.55);
+
+  const armR = Bodies.rectangle(sx + 5 * sc, sy - 15 * sc, 5.5 * sc, 14 * sc, {
+    ...rOpts, label: 'tobRiderArm'
+  });
+  Body.setMass(armR, 0.55);
+
+  const legL = Bodies.rectangle(sx + 8 * sc, sy - 6 * sc, 15 * sc, 5.5 * sc, {
+    ...rOpts, label: 'tobRiderLeg'
+  });
+  Body.setMass(legL, 0.85);
+
+  const legR = Bodies.rectangle(sx + 9 * sc, sy - 5 * sc, 15 * sc, 5.5 * sc, {
+    ...rOpts, label: 'tobRiderLeg'
+  });
+  Body.setMass(legR, 0.85);
+
+  const cNeck = Constraint.create({
+    bodyA: torso, pointA: { x: 0, y: -10 * sc },
+    bodyB: head, pointB: { x: 0, y: 5.5 * sc },
+    stiffness: 0.68, damping: 0.14, length: 1
+  });
+  const cShL = Constraint.create({
+    bodyA: torso, pointA: { x: -2 * sc, y: -7 * sc },
+    bodyB: armL, pointB: { x: 0, y: -5 * sc },
+    stiffness: 0.60, damping: 0.12, length: 1
+  });
+  const cShR = Constraint.create({
+    bodyA: torso, pointA: { x: 4 * sc, y: -7 * sc },
+    bodyB: armR, pointB: { x: 0, y: -5 * sc },
+    stiffness: 0.60, damping: 0.12, length: 1
+  });
+  const cHipL = Constraint.create({
+    bodyA: torso, pointA: { x: 4 * sc, y: 8 * sc },
+    bodyB: legL, pointB: { x: -6 * sc, y: 0 },
+    stiffness: 0.65, damping: 0.14, length: 1
+  });
+  const cHipR = Constraint.create({
+    bodyA: torso, pointA: { x: 5 * sc, y: 8 * sc },
+    bodyB: legR, pointB: { x: -6 * sc, y: 0 },
+    stiffness: 0.65, damping: 0.14, length: 1
+  });
+
+  const riderParts = [torso, head, armL, armR, legL, legR];
+  const joints = [cNeck, cShL, cShR, cHipL, cHipR];
+
+  World.add(engine.world, [...riderParts, ...joints]);
+
+  // Launch rider forward off the toboggan into a ragdoll tumble
+  Body.setVelocity(torso, { x: vx * 0.98, y: vy - 6.5 });
+  Body.setAngularVelocity(torso, 0.25);
+  Body.setVelocity(head, { x: vx * 1.02, y: vy - 7.8 });
+  Body.setVelocity(armL, { x: vx * 1.06, y: vy - 8.5 });
+  Body.setVelocity(armR, { x: vx * 1.08, y: vy - 8.0 });
+  Body.setVelocity(legL, { x: vx * 0.95, y: vy - 4.8 });
+  Body.setVelocity(legR, { x: vx * 0.97, y: vy - 5.2 });
+
+  tobogganRig.riderParts = { torso, head, armL, armR, legL, legR, list: riderParts };
+  tobogganRig.joints = joints;
+  tobogganRig.allBodies = [sled, ...riderParts];
+  snowballBody = torso;
+
+  spawnSnowBurst(sx, sy, 14, 4.8);
+}
+
+function disperseSnowballOnImpact(impactSpeed) {
+  if (!snowballBody || snowballDispersed || activeProjectileType === 'TOBOGGAN') return;
+  snowballDispersed = true;
+  snowballIntegrityPct = 0;
+
+  const bx = snowballBody.position.x;
+  const by = snowballBody.position.y;
+  const bvx = snowballBody.velocity.x;
+  const bvy = snowballBody.velocity.y;
+  const r = snowRadius;
+
+  lastDispersedPos = { x: bx, y: by };
+
+  World.remove(engine.world, snowballBody);
+  snowballBody = null;
+
+  const sizeScale = Math.max(0.4, r / TUNING.INITIAL_SNOW_RADIUS);
+  const speedScale = Math.max(0.5, impactSpeed / 18);
+
+  const burstCount = Math.min(180, Math.round(28 + sizeScale * 9.5 * speedScale));
+  const maxSpread = Math.min(18, 4.5 + sizeScale * 0.45 + impactSpeed * 0.28);
+
+  for (let i = 0; i < burstCount; i++) {
+    const ang = (-Math.PI * 0.92) + Math.random() * (Math.PI * 1.15);
+    const spd = (0.25 + Math.random() * 0.85) * maxSpread;
+    const spawnOffsetAng = Math.random() * Math.PI * 2;
+    const spawnOffsetDist = Math.random() * r * 0.85;
+
+    particles.push({
+      x: bx + Math.cos(spawnOffsetAng) * spawnOffsetDist,
+      y: by + Math.sin(spawnOffsetAng) * spawnOffsetDist,
+      vx: bvx * (0.25 + Math.random() * 0.45) + Math.cos(ang) * spd,
+      vy: bvy * 0.25 + Math.sin(ang) * spd - 2.2,
+      sz: Math.max(3, Math.round((3 + Math.random() * 5) * Math.min(2.2, 0.7 + sizeScale * 0.08))),
+      col: i % 4 === 0 ? PAL.SNOW_HI : i % 4 === 1 ? PAL.SNOW_LIGHT : i % 4 === 2 ? PAL.SNOW_MID : PAL.SNOW_SHADE,
+      life: 28 + Math.floor(Math.random() * 28)
+    });
+  }
+}
+
+function triggerRagdollAvalancheStrike() {
+  if (!ragdoll || ragdoll.hit || !snowballBody) return;
+  ragdoll.hit = true;
+  gamePhase = 'FOLLOW_RAGDOLL';
+  ragdollStopTimer = 0;
+  personWasFlyingRight = true;
+  slowMoStage = 'LOCKED_15';
+
+  for (const bc of ragdoll.breakableConstraints) {
+    World.remove(engine.world, bc);
+  }
+
+  for (const g of ragdoll.gearParts) {
+    g.collisionFilter.group = 0;
+  }
+
+  const impactSpeed = Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y);
+  const ballVx = Math.max(18, snowballBody.velocity.x);
+  const isToboggan = activeProjectileType === 'TOBOGGAN';
+  const sizeScale = isToboggan ? 8 : snowRadius / TUNING.INITIAL_SNOW_RADIUS;
+  ChiptuneAudio.playAvalancheImpact(sizeScale);
+
+  const momentumBonus = isToboggan
+    ? 1.46
+    : Math.min(2.1, 0.92 + (snowRadius / TUNING.MAX_SNOW_RADIUS) * 1.15);
+  const launchVx = ballVx * TUNING.RAGDOLL_LAUNCH_MULT * momentumBonus;
+
+  if (!isToboggan) {
+    disperseSnowballOnImpact(impactSpeed);
+  } else if (tobogganRig) {
+    releaseRiderFromTobogganAt99Percent();
+    Body.setVelocity(tobogganRig.riderParts.torso, { x: ballVx * 0.46, y: -13.5 });
+    Body.setAngularVelocity(tobogganRig.riderParts.torso, -0.32);
+    Body.setVelocity(tobogganRig.sledBody, { x: ballVx * 1.15, y: -15.5 });
+    Body.setAngularVelocity(tobogganRig.sledBody, 0.42);
+  }
+
+  triggerSnowmanRagdollBurst(launchVx, momentumBonus);
+
+  Body.setVelocity(ragdoll.torso, { x: launchVx, y: -18.5 * momentumBonus });
+  Body.setAngularVelocity(ragdoll.torso, 0.28);
+
+  Body.setVelocity(ragdoll.head, { x: launchVx * 1.03, y: -20.0 * momentumBonus });
+  Body.setVelocity(ragdoll.armL, { x: launchVx * 0.96, y: -16.5 * momentumBonus });
+  Body.setVelocity(ragdoll.armR, { x: launchVx * 1.06, y: -19.0 * momentumBonus });
+  Body.setVelocity(ragdoll.legL, { x: launchVx * 0.92, y: -14.5 * momentumBonus });
+  Body.setVelocity(ragdoll.legR, { x: launchVx * 1.02, y: -16.0 * momentumBonus });
+
+  Body.setVelocity(ragdoll.toque, { x: launchVx * 1.22, y: -26.0 * momentumBonus });
+  Body.setAngularVelocity(ragdoll.toque, -0.45);
+
+  Body.setVelocity(ragdoll.scarf1, { x: launchVx * 0.92, y: -22.0 * momentumBonus });
+  Body.setVelocity(ragdoll.scarf2, { x: launchVx * 0.86, y: -23.5 * momentumBonus });
+  Body.setVelocity(ragdoll.scarf3, { x: launchVx * 0.80, y: -25.0 * momentumBonus });
+  Body.setAngularVelocity(ragdoll.scarf1, 0.32);
+
+  Body.setVelocity(ragdoll.mittL, { x: launchVx * 0.78, y: -23.0 * momentumBonus });
+  Body.setAngularVelocity(ragdoll.mittL, -0.52);
+
+  Body.setVelocity(ragdoll.mittR, { x: launchVx * 1.36, y: -15.0 * momentumBonus });
+  Body.setAngularVelocity(ragdoll.mittR, 0.58);
+
+  shakeAmount = isToboggan ? 12 : Math.min(20, 8 + (snowRadius / TUNING.MAX_SNOW_RADIUS) * 12);
+}
+
+// ============================================================================
+// WORLD CONSTRUCTION
+// ============================================================================
+function buildMountainCourse() {
+  Composite.clear(engine.world, false);
+  terrainPts = [];
+  particles = [];
+  flyingBirds = [];
+  valleySparkles = [];
+  nulledItems.clear();
+  ragdoll = null;
+  snowman = null;
+  tobogganRig = null;
+  pondShoreObjects = [];
+  maxSlopeDistMeters = 0;
+
+  const rng = createRng(20261128);
+
+  const summitBackWall = Bodies.rectangle(
+    TUNING.CLIFF_LIP_X - 310,
+    TUNING.CLIFF_TOP_Y - 220,
+    120,
+    1100,
+    { isStatic: true, friction: 0.0, restitution: 0.0, label: 'cliffWall' }
+  );
+  World.add(engine.world, summitBackWall);
+
+  const cliffDeck = Bodies.rectangle(
+    TUNING.CLIFF_LIP_X - 130,
+    TUNING.CLIFF_TOP_Y + 24,
+    260,
+    48,
+    { isStatic: true, friction: 0.0, restitution: 0.0, label: 'snowGround' }
+  );
+  World.add(engine.world, cliffDeck);
+
+  let prevX = TUNING.SLOPE_ORIGIN_X;
+  let prevY = getSlopeElevation(prevX);
+  terrainPts.push({ x: prevX, y: prevY });
+
+  let x = prevX;
+  while (x < COURSE_END_X) {
+    x = Math.min(COURSE_END_X, x + TUNING.TERRAIN_STEP);
+    const y = getSlopeElevation(x);
+    terrainPts.push({ x, y });
+
+    const dx = x - prevX;
+    const dy = y - prevY;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    const midX = (prevX + x) * 0.5;
+    const midY = (prevY + y) * 0.5;
+
+    const isPondSurface = midX >= POND_START_X && midX <= POND_END_X;
+    const isFlatOrOpposite = x >= FLAT_START_X;
+    const slabH = 340;
+    const nx = -Math.sin(angle);
+    const ny = Math.cos(angle);
+
+    const segFriction = isPondSurface ? 0.015 : isFlatOrOpposite ? 0.22 : 0.0;
+    const segStaticFric = isPondSurface ? 0.02 : isFlatOrOpposite ? 0.30 : 0.0;
+
+    const seg = Bodies.rectangle(
+      midX + nx * (slabH * 0.5),
+      midY + ny * (slabH * 0.5),
+      len + 14,
+      slabH,
+      {
+        isStatic: true,
+        angle,
+        friction: segFriction,
+        frictionStatic: segStaticFric,
+        restitution: isPondSurface ? 0.22 : 0.0,
+        slop: 0.005,
+        label: x >= OPPOSITE_SLOPE_START_X ? 'oppositeSlope' : 'snowGround'
+      }
+    );
+    World.add(engine.world, seg);
+
+    prevX = x;
+    prevY = y;
+  }
+
+  buildScenicLayers(rng);
+  spawnClassicSnowman();
+  spawnEndMountainPerson();
+  spawnValleyBackstopScenery();
+}
+
+// ============================================================================
+// PROJECTILE SPAWNING (SNOWBALL <-> CANADIANA TOBOGGAN)
+// ============================================================================
+function spawnProjectileOnSummit() {
+  cleanupTobogganRig();
+  if (snowballBody) {
+    World.remove(engine.world, snowballBody);
+    snowballBody = null;
+  }
+
+  snowballDispersed = false;
+  const startX = TUNING.CLIFF_LIP_X - 42;
+
+  if (activeProjectileType === 'TOBOGGAN') {
+    snowRadius = TUNING.TOBOGGAN_HALF_HEIGHT;
+    snowballIntegrityPct = 100;
+    spawnCanadianaToboggan(startX, TUNING.CLIFF_TOP_Y);
+  } else {
+    snowRadius = TUNING.INITIAL_SNOW_RADIUS;
+    snowballIntegrityPct = 100;
+    const startY = TUNING.CLIFF_TOP_Y - snowRadius;
+
+    snowballBody = Bodies.circle(startX, startY, snowRadius, {
+      density: TUNING.SNOWBALL_DENSITY,
+      friction: TUNING.SNOWBALL_FRICTION,
+      frictionStatic: 0.0005,
+      frictionAir: TUNING.SNOWBALL_AIR_DRAG,
+      restitution: TUNING.SNOWBALL_RESTITUTION,
+      slop: 0.005,
+      label: 'snowball'
+    });
+    Body.setStatic(snowballBody, true);
+    World.add(engine.world, snowballBody);
+  }
+
+  lastDispersedPos = { x: startX, y: TUNING.CLIFF_TOP_Y - snowRadius };
+  prevBallX = startX;
+  document.getElementById('hudObjectType').textContent = activeProjectileType === 'TOBOGGAN' ? 'TOBOGGAN' : 'SNOWBALL';
+  renderItemBoxIcon();
+}
+
+function resetRun(playIntroCutscene = false) {
+  particles = [];
+  flyingBirds = [];
+  valleySparkles = [];
+  nulledItems.clear();
+  maxSlopeDistMeters = 0;
+  ragdollStopTimer = 0;
+  mainViewportTarget = 'MOUNTAIN';
+
+  slowMoStage = 'NORMAL';
+  simTimeScale = 1.0;
+  rampUpElapsed = 0;
+  personWasFlyingRight = false;
+  engine.timing.timeScale = 1.0;
+
+  document.getElementById('subHudBar').classList.remove('pip-active');
+
+  spawnClassicSnowman();
+  spawnEndMountainPerson();
+  spawnValleyBackstopScenery();
+  spawnProjectileOnSummit();
+
+  onSnowContactFrames = 0;
+  powerTapStep = 0;
+  raisingPower = 0;
+  yetiLegState = 0;
+  yetiKickAnimTimer = 0;
+  cutsceneElapsed = 0;
+  buildPatSparkTimer = 0;
+
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const wide = getMountainWideShot(pw, ph);
+
+  if (playIntroCutscene) {
+    gamePhase = 'CUTSCENE';
+    document.getElementById('topHud').classList.add('cutscene-hide');
+    document.getElementById('topLeftControls').classList.add('cutscene-hide');
+    barnWipeCoverEnd = 1.0;
+    mountainCam.x = wide.x;
+    mountainCam.y = wide.y;
+    mountainCam.zoom = wide.zoom;
+  } else {
+    gamePhase = 'AIM';
+    document.getElementById('topHud').classList.remove('cutscene-hide');
+    document.getElementById('topLeftControls').classList.remove('cutscene-hide');
+    barnWipeCoverEnd = 0.0;
+    if (wideViewMode) {
+      mountainCam.x = wide.x;
+      mountainCam.y = wide.y;
+      mountainCam.zoom = wide.zoom;
+    } else {
+      mountainCam.x = TUNING.CLIFF_LIP_X + 95;
+      mountainCam.y = TUNING.CLIFF_TOP_Y - 10;
+      mountainCam.zoom = TUNING.ZOOM_SUMMIT;
+    }
+  }
+
+  syncViewToggleUI();
+  syncSwappablePipClasses();
+  evaluateWinterWonderlandChecklist();
+  updateTelemetryHud();
+  updatePowerBarUI();
+}
+
+function growSnowballSmoothly(targetRadius) {
+  if (!snowballBody || snowballDispersed || activeProjectileType === 'TOBOGGAN') return;
+  const nextR = Math.max(TUNING.INITIAL_SNOW_RADIUS, Math.min(TUNING.MAX_SNOW_RADIUS, targetRadius));
+  const deltaR = nextR - snowRadius;
+  if (deltaR <= 0.001) return;
+
+  const vx = snowballBody.velocity.x;
+  const vy = snowballBody.velocity.y;
+  const angVel = snowballBody.angularVelocity;
+
+  const scaleRatio = nextR / snowRadius;
+  Body.scale(snowballBody, scaleRatio, scaleRatio);
+
+  const slopeAngle = getSlopeAngleAt(snowballBody.position.x);
+  const liftX = Math.sin(slopeAngle) * deltaR;
+  const liftY = -Math.cos(slopeAngle) * deltaR;
+  Body.setPosition(snowballBody, {
+    x: snowballBody.position.x + liftX,
+    y: snowballBody.position.y + liftY
+  });
+
+  snowRadius = nextR;
+
+  const massMult = Math.pow(snowRadius / TUNING.INITIAL_SNOW_RADIUS, 2.35);
+  const baseMass = Math.PI * TUNING.INITIAL_SNOW_RADIUS * TUNING.INITIAL_SNOW_RADIUS * TUNING.SNOWBALL_DENSITY;
+  Body.setMass(snowballBody, Math.max(4.0, baseMass * massMult));
+
+  Body.setVelocity(snowballBody, { x: vx, y: vy });
+  Body.setAngularVelocity(snowballBody, angVel / scaleRatio);
+}
+
+// ============================================================================
+// ANTI-CLIPPING SURFACE CLAMP
+// ============================================================================
+function enforceAntiClippingFloorGuard() {
+  if (snowballBody && !snowballDispersed && !snowballBody.isStatic) {
+    if (activeProjectileType === 'TOBOGGAN' && tobogganRig) {
+      for (const part of tobogganRig.allBodies) {
+        if (part.isStatic) continue;
+        const px = part.position.x;
+        if (px >= TUNING.SLOPE_ORIGIN_X && px <= COURSE_END_X) {
+          const clearance = part === tobogganRig.sledBody ? 5 * TUNING.TOBOGGAN_SCALE : 5;
+          const surfY = getSlopeElevation(px) - clearance;
+          if (part.position.y > surfY) {
+            Body.setPosition(part, { x: px, y: surfY });
+            if (part.velocity.y > 0) {
+              Body.setVelocity(part, { x: part.velocity.x * 0.96, y: 0 });
+            }
+          }
+        }
+      }
+    } else {
+      const bx = snowballBody.position.x;
+      if (bx >= TUNING.SLOPE_ORIGIN_X && bx <= COURSE_END_X) {
+        const surfY = getSlopeElevation(bx);
+        const slopeAng = getSlopeAngleAt(bx);
+        const cosAng = Math.max(0.55, Math.cos(slopeAng));
+        const minAllowedOffset = snowRadius / cosAng;
+        const maxAllowedCenterY = surfY - minAllowedOffset + 0.5;
+
+        if (snowballBody.position.y > maxAllowedCenterY) {
+          Body.setPosition(snowballBody, { x: bx, y: maxAllowedCenterY });
+          const tx = Math.cos(slopeAng);
+          const ty = Math.sin(slopeAng);
+          const tangentSpeed = snowballBody.velocity.x * tx + snowballBody.velocity.y * ty;
+          if (tangentSpeed > 0) {
+            Body.setVelocity(snowballBody, {
+              x: tx * tangentSpeed,
+              y: ty * tangentSpeed
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if (ragdoll && ragdoll.hit) {
+    for (const b of ragdoll.allBodies) {
+      if (b.isStatic) continue;
+      const rx = b.position.x;
+      if (rx >= TUNING.SLOPE_ORIGIN_X && rx <= COURSE_END_X) {
+        const isScarf = ragdoll.scarfParts.includes(b);
+        const clearance = isScarf ? 3.5 : 5.5;
+        const surfY = getSlopeElevation(rx) - clearance;
+        if (b.position.y > surfY) {
+          Body.setPosition(b, { x: rx, y: surfY });
+          if (b.velocity.y > 0) {
+            Body.setVelocity(b, { x: b.velocity.x, y: 0 });
+          }
+        }
+      }
+    }
+  }
+
+  if (snowman && snowman.hit) {
+    const radii = [snowman.rBase, snowman.rMid, snowman.rHead, 3];
+    for (let i = 0; i < snowman.allBodies.length; i++) {
+      const sb = snowman.allBodies[i];
+      if (sb.isStatic) continue;
+      const sx = sb.position.x;
+      if (sx >= TUNING.SLOPE_ORIGIN_X && sx <= COURSE_END_X) {
+        const surfY = getSlopeElevation(sx) - radii[i];
+        if (sb.position.y > surfY) {
+          Body.setPosition(sb, { x: sx, y: surfY });
+          if (sb.velocity.y > 0) {
+            Body.setVelocity(sb, { x: sb.velocity.x, y: 0 });
+          }
+        }
+      }
+    }
+  }
+}
+
+// ============================================================================
+// OFF-SCREEN PAST BACKWALL DETECTION -> NULL STATS & DISTANT VALLEY SPARKLE
+// ============================================================================
+function getTrackedItemMap() {
+  return {
+    kickedItem: { body: snowballBody,                          originX: TUNING.CLIFF_LIP_X - 42,             color: PAL.SNOW_HI },
+    smBase:     { body: snowman ? snowman.baseBall : null,     originX: snowman ? snowman.originX : 0,        color: PAL.SNOW_HI },
+    smMid:      { body: snowman ? snowman.midBall : null,      originX: snowman ? snowman.originX : 0,        color: PAL.SNOW_HI },
+    smHead:     { body: snowman ? snowman.headBall : null,     originX: snowman ? snowman.originX : 0,        color: PAL.SNOW_HI },
+    smCarrot:   { body: snowman ? snowman.carrotNose : null,   originX: snowman ? snowman.originX : 0,        color: PAL.CARROT_HI },
+    person:     { body: ragdoll ? ragdoll.torso : null,        originX: ragdoll ? ragdoll.originX : 0,        color: PAL.PARKA_HI },
+    toque:      { body: ragdoll ? ragdoll.toque : null,        originX: ragdoll ? ragdoll.originX : 0,        color: PAL.TOQUE_MAIN },
+    scarf:      { body: ragdoll ? ragdoll.scarf1 : null,       originX: ragdoll ? ragdoll.originX : 0,        color: PAL.SCARF_MAIN },
+    mittL:      { body: ragdoll ? ragdoll.mittL : null,        originX: ragdoll ? ragdoll.originX : 0,        color: PAL.MITT_HI },
+    mittR:      { body: ragdoll ? ragdoll.mittR : null,        originX: ragdoll ? ragdoll.originX : 0,        color: PAL.MITT_HI }
+  };
+}
+
+function checkOffscreenPastBackwall() {
+  if (!ragdoll || !ragdoll.hit) return;
+  const items = getTrackedItemMap();
+
+  for (const key of Object.keys(items)) {
+    if (nulledItems.has(key)) continue;
+    const b = items[key].body;
+    if (!b) continue;
+
+    if (b.position.x > COURSE_END_X + 35) {
+      nulledItems.add(key);
+
+      if (key === 'person') {
+        for (const p of ragdoll.personParts) {
+          Body.setStatic(p, true);
+          Body.setVelocity(p, { x: 0, y: 0 });
+          Body.setAngularVelocity(p, 0);
+        }
+      } else if (key === 'scarf') {
+        for (const s of ragdoll.scarfParts) {
+          Body.setStatic(s, true);
+          Body.setVelocity(s, { x: 0, y: 0 });
+          Body.setAngularVelocity(s, 0);
+        }
+      } else if (key === 'kickedItem' && tobogganRig) {
+        for (const tp of tobogganRig.allBodies) {
+          Body.setStatic(tp, true);
+          Body.setVelocity(tp, { x: 0, y: 0 });
+          Body.setAngularVelocity(tp, 0);
+        }
+      } else {
+        Body.setStatic(b, true);
+        Body.setVelocity(b, { x: 0, y: 0 });
+        Body.setAngularVelocity(b, 0);
+      }
+
+      valleySparkles.push({
+        normX: 0.78 + Math.random() * 0.14,
+        normY: 0.24 + Math.random() * 0.22,
+        vx: 0.045 + Math.random() * 0.035,
+        vy: -0.025 - Math.random() * 0.02,
+        color: items[key].color,
+        life: 2.2,
+        maxLife: 2.2,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+}
+
+// ============================================================================
+// BOTTOM KICK-PHASE POWER BAR, SMW ITEM BOX & MENU MODAL
+// ============================================================================
+function renderItemBoxIcon() {
+  const g = itemBoxCtx;
+  const w = itemBoxCanvas.width;
+  const h = itemBoxCanvas.height;
+  g.clearRect(0, 0, w, h);
+
+  g.save();
+  g.translate(w * 0.5, h * 0.5);
+  if (activeProjectileType === 'SNOWBALL') {
+    drawShadedPixelSphere(g, 15, -0.35, (rad) => {
+      px(g, -0.42 * rad, -0.38 * rad, 4, 3, PAL.SNOW_HI);
+      px(g, 0.28 * rad, 0.22 * rad, 3, 3, PAL.SNOW_SHADE);
+    });
+  } else {
+    drawCanadianaTobogganSprite(g, 0.96, 0, 8 * 0.82);
+  }
+  g.restore();
+}
+
+function updatePowerBarUI() {
+  const dock = document.getElementById('bottomKickDock');
+  const marker = document.getElementById('lockMarker');
+
+  document.getElementById('hudAngle').textContent = `${Math.round(selectedAngleDeg)}°`;
+  document.getElementById('hudArc').textContent = `${Math.round(selectedArc * 100)}%`;
+
+  if (gamePhase !== 'AIM') {
+    dock.classList.add('hidden');
+    return;
+  }
+
+  dock.classList.remove('hidden');
+
+  const pct = Math.round(raisingPower * 100);
+  marker.style.left = `calc(${pct}% - 1.5px)`;
+  marker.classList.toggle('active', powerTapStep === 1);
+
+  const litCount = Math.round(raisingPower * PIP_COUNT);
+  const pips = document.querySelectorAll('.pixel-pip');
+  for (let i = 0; i < pips.length; i++) {
+    pips[i].className = 'pixel-pip';
+    if (i < litCount) {
+      const f = i / PIP_COUNT;
+      if (f < 0.30) pips[i].classList.add('lit-ice-1');
+      else if (f < 0.58) pips[i].classList.add('lit-ice-2');
+      else if (f < 0.82) pips[i].classList.add('lit-purple-1');
+      else pips[i].classList.add('lit-purple-max');
+    }
+  }
+}
+
+function updateTelemetryHud() {
+  const items = getTrackedItemMap();
+  for (const slot of PIP_SLOTS) {
+    if (!slot.statId) continue;
+    const el = document.getElementById(slot.statId);
+    if (!el) continue;
+    if (nulledItems.has(slot.key)) {
+      el.textContent = 'NULL';
+    } else {
+      const info = items[slot.key];
+      const mVal = info && info.body && Number.isFinite(info.body.position.x)
+        ? Math.max(0, (info.body.position.x - info.originX) / TUNING.PIXELS_PER_METER)
+        : 0;
+      el.textContent = `${mVal.toFixed(1)}m`;
+    }
+  }
+
+  const ballIntEl = document.getElementById('hudBallIntegrity');
+  if (activeProjectileType === 'TOBOGGAN') {
+    ballIntEl.textContent = '--';
+    ballIntEl.className = 'metric-val';
+  } else {
+    ballIntEl.textContent = `${snowballIntegrityPct}%`;
+    ballIntEl.className = `metric-val ${snowballIntegrityPct > 50 ? 'mint' : 'coral'}`;
+  }
+}
+
+function syncViewToggleUI() {
+  const btn = document.getElementById('btnViewToggle');
+  const lbl = document.getElementById('viewToggleLabel');
+  btn.classList.toggle('wide-on', wideViewMode);
+  lbl.textContent = wideViewMode ? 'WIDE' : 'LOCK';
+  syncSwappablePipClasses();
+}
+
+function toggleGlobalViewMode() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  wideViewMode = !wideViewMode;
+  syncViewToggleUI();
+}
+
+function toggleChecklistPopover() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  checklistOpen = !checklistOpen;
+  document.getElementById('checklistPopover').classList.toggle('open', checklistOpen);
+}
+
+function openMenuModal() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  menuModalOpen = true;
+  menuSelectionIndex = 1;
+  syncMenuModalSelection();
+  document.getElementById('menuModal').classList.add('open');
+}
+
+function closeMenuModal() {
+  ChiptuneAudio.playUiBlip(false);
+  menuModalOpen = false;
+  document.getElementById('menuModal').classList.remove('open');
+}
+
+function syncMenuModalSelection() {
+  const yesBtn = document.getElementById('choiceYes');
+  const noBtn = document.getElementById('choiceNo');
+  const curYes = document.getElementById('cursorYes');
+  const curNo = document.getElementById('cursorNo');
+
+  yesBtn.classList.toggle('selected', menuSelectionIndex === 0);
+  noBtn.classList.toggle('selected', menuSelectionIndex === 1);
+  curYes.textContent = menuSelectionIndex === 0 ? '▶' : '\u00A0';
+  curNo.textContent = menuSelectionIndex === 1 ? '▶' : '\u00A0';
+}
+
+function confirmMenuModalSelection() {
+  ChiptuneAudio.playUiBlip(true);
+  if (menuSelectionIndex === 0) {
+    window.location.href = 'index.html';
+  } else {
+    closeMenuModal();
+  }
+}
+
+function handleButtonA() {
+  ChiptuneAudio.ensureStarted();
+  if (menuModalOpen) {
+    confirmMenuModalSelection();
+    return;
+  }
+  if (gamePhase === 'STOPPED') {
+    resetRun(false);
+    return;
+  }
+  if (gamePhase !== 'AIM' || !snowballBody) return;
+
+  if (powerTapStep === 0) {
+    powerTapStep = 1;
+    raisingPower = 0.04;
+    yetiLegState = -1;
+    ChiptuneAudio.playUiBlip(true);
+    updatePowerBarUI();
+  } else if (powerTapStep === 1) {
+    kickProjectileOffCliff(Math.max(0.10, raisingPower));
+  }
+}
+
+function handleButtonB() {
+  ChiptuneAudio.ensureStarted();
+  if (menuModalOpen) {
+    closeMenuModal();
+    return;
+  }
+  if (gamePhase === 'CUTSCENE') return;
+
+  if (gamePhase === 'AIM' && powerTapStep === 0) {
+    activeProjectileType = activeProjectileType === 'SNOWBALL' ? 'TOBOGGAN' : 'SNOWBALL';
+    ChiptuneAudio.playUiBlip(true);
+    spawnProjectileOnSummit();
+    if (snowballBody) {
+      spawnSnowBurst(snowballBody.position.x, snowballBody.position.y, 7, 2.4);
+    }
+    updateTelemetryHud();
+    updatePowerBarUI();
+  } else {
+    toggleGlobalViewMode();
+  }
+}
+
+function kickProjectileOffCliff(lockedPower) {
+  gamePhase = 'ROLLING';
+  powerTapStep = 0;
+  yetiLegState = 1;
+  yetiKickAnimTimer = 1.1;
+
+  ChiptuneAudio.playYetiKick(lockedPower);
+
+  const isToboggan = activeProjectileType === 'TOBOGGAN';
+  const powerMix = Math.min(1, lockedPower * 0.85 + selectedArc * 0.22);
+  const rad = (selectedAngleDeg * Math.PI) / 180;
+  const launchSpd =
+    (TUNING.MIN_KICK_SPEED + powerMix * (TUNING.MAX_KICK_SPEED - TUNING.MIN_KICK_SPEED)) *
+    (isToboggan ? TUNING.TOBOGGAN_KICK_MULT : 1.0);
+  const arcReach = 0.84 + selectedArc * 0.36;
+
+  const vx = Math.cos(rad) * launchSpd * arcReach;
+  const vy = -Math.sin(rad) * launchSpd * 0.85;
+
+  Body.setStatic(snowballBody, false);
+  Body.setVelocity(snowballBody, { x: vx, y: vy });
+
+  if (isToboggan && tobogganRig) {
+    tobogganRig.hasLandedOnSlope = false;
+    Body.setAngle(snowballBody, -rad * 0.75);
+    Body.setAngularVelocity(snowballBody, 0.015);
+  } else {
+    Body.setAngularVelocity(snowballBody, 0.25 + powerMix * 0.25);
+  }
+
+  prevBallX = snowballBody.position.x;
+  shakeAmount = (isToboggan ? 7 : 6) + powerMix * 5;
+  spawnSnowBurst(snowballBody.position.x, snowballBody.position.y, 16, 5.5);
+  updatePowerBarUI();
+}
+
+// ============================================================================
+// COLLISION LISTENERS & BIRD TRIGGERS
+// ============================================================================
+function spawnSnowBurst(x, y, count = 6, maxSpd = 3.5) {
+  for (let i = 0; i < count; i++) {
+    const a = -Math.PI * Math.random();
+    const s = 1.2 + Math.random() * maxSpd;
+    particles.push({
+      x,
+      y,
+      vx: Math.cos(a) * s + (snowballBody && gamePhase === 'ROLLING' ? snowballBody.velocity.x * 0.16 : 0),
+      vy: Math.sin(a) * s - 1.5,
+      sz: 3 + Math.floor(Math.random() * 5),
+      col: i % 3 === 0 ? PAL.SNOW_HI : i % 3 === 1 ? PAL.SNOW_LIGHT : PAL.SNOW_SHADE,
+      life: 22 + Math.floor(Math.random() * 20)
+    });
+  }
+}
+
+Events.on(engine, 'collisionActive', (event) => {
+  if (!snowballBody || snowballDispersed || gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  for (const pair of event.pairs) {
+    const a = pair.bodyA.parent || pair.bodyA;
+    const b = pair.bodyB.parent || pair.bodyB;
+    const isProjA = a === snowballBody || (tobogganRig && tobogganRig.allBodies.includes(a));
+    const isProjB = b === snowballBody || (tobogganRig && tobogganRig.allBodies.includes(b));
+    if (
+      (isProjA && (b.label === 'snowGround' || b.label === 'oppositeSlope')) ||
+      (isProjB && (a.label === 'snowGround' || a.label === 'oppositeSlope'))
+    ) {
+      onSnowContactFrames = 8;
+      break;
+    }
+  }
+});
+
+Events.on(engine, 'collisionStart', (event) => {
+  if (gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  for (const pair of event.pairs) {
+    const a = pair.bodyA.parent || pair.bodyA;
+    const b = pair.bodyB.parent || pair.bodyB;
+
+    if (snowballBody && !snowballDispersed) {
+      const isProjA = a === snowballBody || (tobogganRig && tobogganRig.allBodies.includes(a));
+      const isProjB = b === snowballBody || (tobogganRig && tobogganRig.allBodies.includes(b));
+
+      if (
+        (isProjA && b.label === 'snowGround') ||
+        (isProjB && a.label === 'snowGround')
+      ) {
+        const slopeAng = getSlopeAngleAt(snowballBody.position.x);
+        const nx = Math.sin(slopeAng);
+        const ny = -Math.cos(slopeAng);
+        const normalVel = snowballBody.velocity.x * nx + snowballBody.velocity.y * ny;
+
+        if (activeProjectileType === 'TOBOGGAN' && tobogganRig && !tobogganRig.hasLandedOnSlope) {
+          tobogganRig.hasLandedOnSlope = true;
+          const landSpd = Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y);
+          ChiptuneAudio.playSnowLand(landSpd);
+          spawnSnowBurst(snowballBody.position.x, snowballBody.position.y + 6, 12, 4.2);
+        } else if (normalVel > 1.2 && activeProjectileType === 'SNOWBALL') {
+          ChiptuneAudio.playSnowLand(normalVel);
+          Body.setVelocity(snowballBody, {
+            x: snowballBody.velocity.x - nx * normalVel * 0.90,
+            y: snowballBody.velocity.y - ny * normalVel * 0.90
+          });
+        }
+      }
+
+      if (ragdoll && !ragdoll.hit && (isProjA || isProjB)) {
+        const other = isProjA ? b : a;
+        const hitPerson = ragdoll.allBodies.includes(other);
+        const hitSnowman = snowman && snowman.allBodies.includes(other);
+        if (hitPerson || hitSnowman) {
+          triggerRagdollAvalancheStrike();
+          return;
+        }
+      }
+    }
+
+    if (ragdoll && ragdoll.hit) {
+      for (const treeObj of pondShoreObjects) {
+        if (!treeObj.isBackwallTree || treeObj.birdsFlushed) continue;
+        if (a === treeObj.body || b === treeObj.body) {
+          const other = a === treeObj.body ? b : a;
+          if (!other.isStatic) {
+            flushBirdsFromTree(treeObj);
+          }
+        }
+      }
+
+      const isGroundA = a.label === 'snowGround' || a.label === 'oppositeSlope';
+      const isGroundB = b.label === 'snowGround' || b.label === 'oppositeSlope';
+      const dynBody = isGroundA ? b : isGroundB ? a : null;
+      const hitOppositeSlope = a.label === 'oppositeSlope' || b.label === 'oppositeSlope';
+
+      if (dynBody) {
+        const isPersonLimb = ragdoll.personParts.includes(dynBody);
+        const isSnowmanPart = snowman && snowman.allBodies.includes(dynBody);
+        if (isPersonLimb || isSnowmanPart) {
+          const impactSpd = Math.hypot(dynBody.velocity.x, dynBody.velocity.y);
+          if (impactSpd > 3.2) {
+            ChiptuneAudio.playRagdollBounce(impactSpd);
+            spawnSnowBurst(dynBody.position.x, dynBody.position.y + 2, hitOppositeSlope ? 10 : 4, hitOppositeSlope ? 5.0 : 2.8);
+            if (hitOppositeSlope && impactSpd > 6 && isPersonLimb) {
+              shakeAmount = Math.max(shakeAmount, Math.min(10, impactSpd * 0.55));
+            }
+          }
+        }
+      }
+    }
+  }
+});
+
+// ============================================================================
+// KEYBOARD, BUTTON & CABINET CONTROLS
+// ============================================================================
+const dpadHoldTimers = { up: 0, down: 0, left: 0, right: 0 };
+
+function pulseCabinetDpad(dir) {
+  keys[dir] = true;
+  clearTimeout(dpadHoldTimers[dir]);
+  dpadHoldTimers[dir] = setTimeout(() => { keys[dir] = false; }, 145);
+}
+
+window.addEventListener('keydown', (e) => {
+  ChiptuneAudio.ensureStarted();
+  const k = e.key.toLowerCase();
+
+  if (menuModalOpen) {
+    if (e.key === 'ArrowLeft' || k === 'a' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      menuSelectionIndex = 0;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (e.key === 'ArrowRight' || k === 'd' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      menuSelectionIndex = 1;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (k === 'x' || e.code === 'Space' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!e.repeat) confirmMenuModalSelection();
+    } else if (k === 'z' || e.key === 'Escape') {
+      e.preventDefault();
+      closeMenuModal();
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    keys.up = true;
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    keys.down = true;
+  } else if (e.key === 'ArrowLeft' || k === 'a') {
+    keys.left = true;
+  } else if (e.key === 'ArrowRight' || k === 'd') {
+    keys.right = true;
+  } else if (k === 'x' || e.code === 'Space') {
+    e.preventDefault();
+    if (!e.repeat) handleButtonA();
+  } else if (k === 'z') {
+    e.preventDefault();
+    if (!e.repeat) handleButtonB();
+  } else if (k === 'v') {
+    e.preventDefault();
+    if (!e.repeat) toggleGlobalViewMode();
+  } else if (k === 'c') {
+    e.preventDefault();
+    if (!e.repeat) toggleChecklistPopover();
+  } else if (k === 'm') {
+    e.preventDefault();
+    if (!e.repeat) ChiptuneAudio.toggleMute();
+  } else if (k === 'r') {
+    ChiptuneAudio.playUiBlip(false);
+    resetRun(false);
+  } else if (e.key === 'Escape') {
+    openMenuModal();
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowUp') keys.up = false;
+  else if (e.key === 'ArrowDown') keys.down = false;
+  else if (e.key === 'ArrowLeft' || k === 'a') keys.left = false;
+  else if (e.key === 'ArrowRight' || k === 'd') keys.right = false;
+});
+
+window.addEventListener('message', (event) => {
+  ChiptuneAudio.ensureStarted();
+  const cmd = event.data;
+  if (menuModalOpen) {
+    if (cmd === 'DPAD_LEFT' || cmd === 'DPAD_LEFT_PRESS' || cmd === 'DPAD_UP' || cmd === 'DPAD_UP_PRESS') {
+      menuSelectionIndex = 0;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (cmd === 'DPAD_RIGHT' || cmd === 'DPAD_RIGHT_PRESS' || cmd === 'DPAD_DOWN' || cmd === 'DPAD_DOWN_PRESS') {
+      menuSelectionIndex = 1;
+      ChiptuneAudio.playUiBlip(true);
+      syncMenuModalSelection();
+    } else if (cmd === 'BUTTON_A' || cmd === 'A_BUTTON' || cmd === 'BUTTON_A_PRESS') {
+      confirmMenuModalSelection();
+    } else if (cmd === 'BUTTON_B' || cmd === 'B_BUTTON' || cmd === 'BUTTON_B_PRESS') {
+      closeMenuModal();
+    }
+    return;
+  }
+
+  if (cmd === 'BUTTON_A' || cmd === 'A_BUTTON' || cmd === 'BUTTON_A_PRESS') handleButtonA();
+  else if (cmd === 'BUTTON_B' || cmd === 'B_BUTTON' || cmd === 'BUTTON_B_PRESS') handleButtonB();
+  else if (cmd === 'DPAD_UP' || cmd === 'DPAD_UP_PRESS') pulseCabinetDpad('up');
+  else if (cmd === 'DPAD_DOWN' || cmd === 'DPAD_DOWN_PRESS') pulseCabinetDpad('down');
+  else if (cmd === 'DPAD_LEFT' || cmd === 'DPAD_LEFT_PRESS') pulseCabinetDpad('left');
+  else if (cmd === 'DPAD_RIGHT' || cmd === 'DPAD_RIGHT_PRESS') pulseCabinetDpad('right');
+  else if (cmd === 'DPAD_UP_RELEASE') keys.up = false;
+  else if (cmd === 'DPAD_DOWN_RELEASE') keys.down = false;
+  else if (cmd === 'DPAD_LEFT_RELEASE') keys.left = false;
+  else if (cmd === 'DPAD_RIGHT_RELEASE') keys.right = false;
+});
+
+window.addEventListener('pointerdown', () => {
+  ChiptuneAudio.ensureStarted();
+}, { once: true });
+
+document.getElementById('btnMenu').addEventListener('click', openMenuModal);
+document.getElementById('btnReset').addEventListener('click', () => {
+  ChiptuneAudio.playUiBlip(false);
+  resetRun(false);
+});
+document.getElementById('btnViewToggle').addEventListener('click', toggleGlobalViewMode);
+document.getElementById('btnAudioToggle').addEventListener('click', () => {
+  ChiptuneAudio.toggleMute();
+});
+document.getElementById('btnChecklist').addEventListener('click', toggleChecklistPopover);
+document.getElementById('btnCloseChecklist').addEventListener('click', toggleChecklistPopover);
+document.getElementById('choiceYes').addEventListener('click', () => {
+  menuSelectionIndex = 0;
+  confirmMenuModalSelection();
+});
+document.getElementById('choiceNo').addEventListener('click', () => {
+  menuSelectionIndex = 1;
+  confirmMenuModalSelection();
+});
+
+// ============================================================================
+// FLYING BIRDS (AT 75% SPEED), VALLEY SPARKLES & SIMULATION LOOP
+// ============================================================================
+function updateAmbientEffects(realDt) {
+  const birdDt = realDt * 0.75;
+  for (let i = flyingBirds.length - 1; i >= 0; i--) {
+    const b = flyingBirds[i];
+    b.x += b.vx * birdDt;
+    b.y += b.vy * birdDt;
+    b.flapPhase += b.flapSpeed * birdDt;
+    b.vy += Math.sin(b.flapPhase) * 12 * birdDt;
+    b.life -= birdDt;
+    if (b.life <= 0) flyingBirds.splice(i, 1);
+  }
+
+  for (let i = valleySparkles.length - 1; i >= 0; i--) {
+    const sp = valleySparkles[i];
+    sp.normX += sp.vx * realDt;
+    sp.normY += sp.vy * realDt;
+    sp.phase += realDt * 18;
+    sp.life -= realDt;
+    if (sp.life <= 0) valleySparkles.splice(i, 1);
+  }
+}
+
+function updateBarnRevealCutscene(dt) {
+  cutsceneElapsed += dt;
+  buildPatSparkTimer += dt;
+  updateAmbientEffects(dt);
+
+  ChiptuneAudio.updateContinuous({
+    isWideShot: true,
+    inCutscene: true,
+    onSnow: false,
+    speed: 0,
+    airSpeed: 4,
+    growthFrac: 0,
+    isToboggan: false
+  });
+
+  for (const fl of snowFlakes) {
+    fl.y += fl.vy * dt;
+    fl.x += fl.vx * dt;
+    if (fl.y > 1) { fl.y = 0; fl.x = Math.random(); }
+    if (fl.x < 0) fl.x += 1;
+    if (fl.x > 1) fl.x -= 1;
+  }
+
+  if (buildPatSparkTimer >= 0.42 && snowman) {
+    buildPatSparkTimer = 0;
+    spawnSnowBurst(snowman.headBall.position.x + 8, snowman.headBall.position.y + 4, 3, 1.8);
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx;
+    pt.y += pt.vy;
+    pt.vy += 0.28;
+    pt.life -= 1;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const wideShot = getMountainWideShot(pw, ph);
+
+  const t0 = TUNING.INTRO_BLACK_PAUSE_SEC;
+  const t1 = t0 + TUNING.INTRO_BARN_WIPE_SEC;
+  const t2 = t1 + TUNING.INTRO_TOP_HOLD_SEC;
+  const t3 = t2 + TUNING.INTRO_YETI_ZOOM_SEC;
+
+  if (cutsceneElapsed < t0) {
+    barnWipeCoverEnd = 1.0;
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t1) {
+    const rawWipe = (cutsceneElapsed - t0) / TUNING.INTRO_BARN_WIPE_SEC;
+    const smoothWipe = 0.5 - 0.5 * Math.cos(Math.PI * rawWipe);
+    barnWipeCoverEnd = Math.max(0, 1.0 - smoothWipe);
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t2) {
+    barnWipeCoverEnd = 0.0;
+    mountainCam.x = wideShot.x;
+    mountainCam.y = wideShot.y;
+    mountainCam.zoom = wideShot.zoom;
+  } else if (cutsceneElapsed < t3) {
+    barnWipeCoverEnd = 0.0;
+    const rawZ = (cutsceneElapsed - t2) / TUNING.INTRO_YETI_ZOOM_SEC;
+    const easeZ = rawZ < 0.5
+      ? 4 * rawZ * rawZ * rawZ
+      : 1 - Math.pow(-2 * rawZ + 2, 3) / 2;
+
+    const targetX = TUNING.CLIFF_LIP_X + 95;
+    const targetY = TUNING.CLIFF_TOP_Y - 10;
+    mountainCam.x = wideShot.x + (targetX - wideShot.x) * easeZ;
+    mountainCam.y = wideShot.y + (targetY - wideShot.y) * easeZ;
+    mountainCam.zoom = wideShot.zoom + (TUNING.ZOOM_SUMMIT - wideShot.zoom) * easeZ;
+  } else {
+    barnWipeCoverEnd = 0.0;
+    mountainCam.x = TUNING.CLIFF_LIP_X + 95;
+    mountainCam.y = TUNING.CLIFF_TOP_Y - 10;
+    mountainCam.zoom = TUNING.ZOOM_SUMMIT;
+    gamePhase = 'AIM';
+    document.getElementById('topHud').classList.remove('cutscene-hide');
+    document.getElementById('topLeftControls').classList.remove('cutscene-hide');
+    updatePowerBarUI();
+  }
+}
+
+function updateSimulation(dt) {
+  if (gamePhase === 'CUTSCENE') {
+    updateBarnRevealCutscene(dt);
+    return;
+  }
+
+  if (menuModalOpen) return;
+
+  if (
+    gamePhase === 'ROLLING' &&
+    snowballBody &&
+    !snowballDispersed &&
+    snowballBody.position.x >= SLOWMO_TRIGGER_X
+  ) {
+    gamePhase = 'PERSON_LOCK';
+    slowMoStage = 'APPROACH_33';
+    document.getElementById('subHudBar').classList.add('pip-active');
+    syncSwappablePipClasses();
+  }
+
+  // Global Multi-Stage Slow-Motion Curve
+  let targetTimeScale = 1.0;
+
+  if (slowMoStage === 'APPROACH_33') {
+    targetTimeScale = TUNING.SLOWMO_APPROACH_SCALE;
+    if (ragdoll && Math.abs(mountainCam.x - ragdoll.torso.position.x) < 60) {
+      slowMoStage = 'LOCKED_15';
+    }
+  } else if (slowMoStage === 'LOCKED_15') {
+    targetTimeScale = TUNING.SLOWMO_IMPACT_SCALE;
+    if (ragdoll && ragdoll.hit && ragdoll.torso.position.x >= POND_START_X) {
+      slowMoStage = 'POND_33';
+    }
+  } else if (slowMoStage === 'POND_33') {
+    targetTimeScale = TUNING.SLOWMO_POND_SCALE;
+    if (ragdoll && ragdoll.hit) {
+      const vx = ragdoll.torso.velocity.x;
+      const spd = Math.hypot(vx, ragdoll.torso.velocity.y);
+      const reversedDirection = personWasFlyingRight && vx < -0.65;
+      const stoppedEarly = spd < 0.35 && ragdoll.torso.position.x > ragdoll.originX + 40;
+      if (reversedDirection || stoppedEarly || nulledItems.has('person')) {
+        slowMoStage = 'RAMP_75';
+        rampUpStartScale = simTimeScale;
+        rampUpElapsed = 0;
+      }
+    }
+  } else if (slowMoStage === 'RAMP_75') {
+    rampUpElapsed += dt;
+    const t = Math.min(1, rampUpElapsed / TUNING.SLOWMO_RAMP_BACK_SEC);
+    const expFactor = (Math.exp(3.2 * t) - 1) / (Math.exp(3.2) - 1);
+    simTimeScale = rampUpStartScale + (TUNING.SLOWMO_POST_REVERSAL_SCALE - rampUpStartScale) * expFactor;
+    targetTimeScale = simTimeScale;
+    if (t >= 1) {
+      slowMoStage = 'HOLD_75';
+      simTimeScale = TUNING.SLOWMO_POST_REVERSAL_SCALE;
+    }
+  } else if (slowMoStage === 'HOLD_75') {
+    targetTimeScale = TUNING.SLOWMO_POST_REVERSAL_SCALE;
+  } else {
+    targetTimeScale = 1.0;
+  }
+
+  if (slowMoStage !== 'RAMP_75') {
+    simTimeScale += (targetTimeScale - simTimeScale) * Math.min(1, dt * TUNING.SLOWMO_SMOOTH_RATE);
+  }
+  engine.timing.timeScale = simTimeScale;
+
+  const simDt = dt * simTimeScale;
+  const simFrameFactor = simDt * 60;
+
+  updateAmbientEffects(dt);
+
+  for (const fl of snowFlakes) {
+    fl.y += fl.vy * simDt;
+    fl.x += fl.vx * simDt;
+    if (fl.y > 1) { fl.y = 0; fl.x = Math.random(); }
+    if (fl.x < 0) fl.x += 1;
+    if (fl.x > 1) fl.x -= 1;
+  }
+
+  for (const cl of skyClouds) {
+    cl.x = (cl.x + cl.spd * simDt) % 2400;
+  }
+
+  if (gamePhase === 'AIM') {
+    if (keys.up) selectedAngleDeg = Math.min(TUNING.ANGLE_MAX_DEG, selectedAngleDeg + TUNING.ANGLE_RATE_DEG * dt);
+    if (keys.down) selectedAngleDeg = Math.max(TUNING.ANGLE_MIN_DEG, selectedAngleDeg - TUNING.ANGLE_RATE_DEG * dt);
+    if (keys.right) selectedArc = Math.min(TUNING.ARC_MAX, selectedArc + TUNING.ARC_RATE * dt);
+    if (keys.left) selectedArc = Math.max(TUNING.ARC_MIN, selectedArc - TUNING.ARC_RATE * dt);
+
+    if (powerTapStep === 1) {
+      raisingPower = Math.min(1.0, raisingPower + TUNING.POWER_RAISE_SPEED * dt);
+      if (raisingPower >= 1.0) {
+        kickProjectileOffCliff(1.0);
+      }
+    }
+    updatePowerBarUI();
+  } else {
+    if (yetiKickAnimTimer > 0) {
+      yetiKickAnimTimer = Math.max(0, yetiKickAnimTimer - simDt);
+      if (yetiKickAnimTimer === 0) yetiLegState = 0;
+    }
+
+    if (
+      snowballBody &&
+      !snowballDispersed &&
+      snowballBody.position.x > TUNING.CLIFF_LIP_X + 35 &&
+      snowballBody.position.x < OPPOSITE_SLOPE_START_X
+    ) {
+      const bx = snowballBody.position.x;
+      const surfaceY = getSlopeElevation(bx);
+      const slopeAng = getSlopeAngleAt(bx);
+      const cosAng = Math.max(0.55, Math.cos(slopeAng));
+      const expectedCenterY = surfaceY - (activeProjectileType === 'TOBOGGAN' ? (9 * TUNING.TOBOGGAN_SCALE) / cosAng : snowRadius / cosAng);
+      const gapAboveSnow = expectedCenterY - snowballBody.position.y;
+      const totalSpeed = Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y);
+
+      if (activeProjectileType === 'TOBOGGAN' && tobogganRig) {
+        // At 99% course progress, release the Nordic/Buffalo-Plaid rider from the wooden toboggan into ragdoll!
+        if (!tobogganRig.released && bx >= TOBOGGAN_RAGDOLL_X) {
+          releaseRiderFromTobogganAt99Percent();
+        }
+
+        if (!tobogganRig.released) {
+          if (!tobogganRig.hasLandedOnSlope && gapAboveSnow > 8) {
+            // Soaring cleanly through the air on true ballistic trajectory aligned to velocity vector!
+            const flightAng = Math.atan2(snowballBody.velocity.y, Math.max(6, snowballBody.velocity.x)) * 0.65;
+            Body.setAngle(snowballBody, flightAng);
+            Body.setAngularVelocity(snowballBody, 0);
+          } else {
+            // Landed on slope: stay posed while riding down the mountain!
+            if (!tobogganRig.hasLandedOnSlope) {
+              tobogganRig.hasLandedOnSlope = true;
+              ChiptuneAudio.playSnowLand(totalSpeed);
+              spawnSnowBurst(bx, surfaceY - 4, 12, 4.2);
+            }
+            onSnowContactFrames = 8;
+            const tx = Math.cos(slopeAng);
+            const ty = Math.sin(slopeAng);
+            let curSpd = Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y);
+            const glideAccel = TUNING.GRAVITY_Y * TUNING.TOBOGGAN_GLIDE_ACCEL * Math.sin(slopeAng) * simFrameFactor;
+            curSpd = Math.max(11.5, curSpd + glideAccel);
+
+            Body.setPosition(snowballBody, { x: bx, y: expectedCenterY });
+            Body.setVelocity(snowballBody, { x: tx * curSpd, y: ty * curSpd });
+            Body.setAngle(snowballBody, slopeAng);
+            Body.setAngularVelocity(snowballBody, 0);
+          }
+        }
+      } else {
+        // Sticky Wet Growing Snowball Physics
+        const angBehind = getSlopeAngleAt(bx - 36);
+        const angAhead = getSlopeAngleAt(bx + 36);
+        const convexCrest = angAhead - angBehind;
+
+        if (gapAboveSnow > -14 && gapAboveSnow < 42) {
+          const nx = Math.sin(slopeAng);
+          const ny = -Math.cos(slopeAng);
+          const normalVel = snowballBody.velocity.x * nx + snowballBody.velocity.y * ny;
+
+          const isExtremeBumpLaunch = totalSpeed > TUNING.EXTREME_AIR_SPEED && convexCrest > 0.035;
+          if (!isExtremeBumpLaunch) {
+            const hugForce = snowballBody.mass * TUNING.GROUND_HUG_DOWNFORCE * simTimeScale;
+            Body.applyForce(snowballBody, snowballBody.position, {
+              x: -nx * hugForce,
+              y: -ny * hugForce + hugForce * 0.45
+            });
+
+            if (normalVel > 0.2) {
+              const killBounce = Math.pow(0.25, simFrameFactor);
+              Body.setVelocity(snowballBody, {
+                x: snowballBody.velocity.x - nx * normalVel * (1 - killBounce),
+                y: snowballBody.velocity.y - ny * normalVel * (1 - killBounce)
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Single lockstep physics step per rendered frame capped just under 16.667 ms
+    Engine.update(engine, Math.min(dt * 1000, 16.66));
+    enforceAntiClippingFloorGuard();
+    checkOffscreenPastBackwall();
+    evaluateWinterWonderlandChecklist();
+
+    if (snowballBody && !snowballDispersed) {
+      if (gamePhase === 'ROLLING' || gamePhase === 'PERSON_LOCK') {
+        if (keys.right) {
+          Body.setVelocity(snowballBody, {
+            x: snowballBody.velocity.x + TUNING.DOWNHILL_SPIN_ACCEL * 12 * simFrameFactor * 0.04,
+            y: snowballBody.velocity.y
+          });
+          if (activeProjectileType === 'SNOWBALL') {
+            Body.setAngularVelocity(snowballBody, snowballBody.angularVelocity + 0.012 * simTimeScale);
+          }
+        }
+        if (keys.left) {
+          Body.setVelocity(snowballBody, {
+            x: Math.max(4, snowballBody.velocity.x - TUNING.DOWNHILL_SPIN_ACCEL * 10 * simFrameFactor * 0.03),
+            y: snowballBody.velocity.y
+          });
+          if (activeProjectileType === 'SNOWBALL') {
+            Body.setAngularVelocity(snowballBody, snowballBody.angularVelocity - 0.012 * simTimeScale);
+          }
+        }
+      }
+
+      const dxRolled = Math.max(0, snowballBody.position.x - prevBallX);
+      prevBallX = snowballBody.position.x;
+
+      if (onSnowContactFrames > 0) {
+        onSnowContactFrames--;
+        if (dxRolled > 0.02 && snowballBody.position.x < FLAT_START_X + 320) {
+          if (activeProjectileType === 'SNOWBALL') {
+            growSnowballSmoothly(snowRadius + dxRolled * TUNING.SNOW_GROWTH_PER_DIST);
+            const spd = Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y);
+            Body.setAngularVelocity(snowballBody, Math.max(0.05, spd / Math.max(10, snowRadius)));
+          }
+
+          if (Math.random() < 0.45 * simTimeScale) {
+            spawnSnowBurst(
+              snowballBody.position.x - snowRadius * 0.35,
+              snowballBody.position.y + snowRadius * 0.85,
+              2,
+              3.2
+            );
+          }
+        }
+      }
+
+      if (ragdoll && !ragdoll.hit) {
+        const distToSnowman = snowman
+          ? Math.hypot(snowballBody.position.x - snowman.midBall.position.x, snowballBody.position.y - snowman.midBall.position.y)
+          : Infinity;
+        const distToPerson = Math.hypot(
+          snowballBody.position.x - ragdoll.torso.position.x,
+          snowballBody.position.y - ragdoll.torso.position.y
+        );
+        if (distToSnowman <= snowRadius + 16 || distToPerson <= snowRadius + 22) {
+          triggerRagdollAvalancheStrike();
+        }
+      }
+
+      if (snowballBody && !snowballDispersed) {
+        const slopeM = Math.max(
+          0,
+          Math.round(Math.min(FLAT_START_X, snowballBody.position.x) - TUNING.CLIFF_LIP_X) / TUNING.PIXELS_PER_METER
+        );
+        if (slopeM > maxSlopeDistMeters) maxSlopeDistMeters = Math.round(slopeM);
+
+        const pct = Math.min(100, Math.max(0, Math.round(((snowballBody.position.x - TUNING.CLIFF_LIP_X) / (PERSON_STAND_X - TUNING.CLIFF_LIP_X)) * 100)));
+        document.getElementById('hudRadarPct').textContent = `${pct}%`;
+      }
+    } else if (snowballDispersed) {
+      document.getElementById('hudRadarPct').textContent = '100%';
+    }
+
+    if (ragdoll && ragdoll.hit) {
+      const localSurfaceY = getSlopeElevation(ragdoll.torso.position.x);
+      const onFrozenPond = ragdoll.torso.position.x >= POND_START_X && ragdoll.torso.position.x <= POND_END_X;
+      const onValleyFloor = ragdoll.torso.position.x < OPPOSITE_SLOPE_START_X && ragdoll.torso.position.y > localSurfaceY - 28;
+
+      if (onValleyFloor && !nulledItems.has('person')) {
+        const skidX = Math.pow(onFrozenPond ? 0.994 : 0.980, simFrameFactor);
+        const skidY = Math.pow(0.960, simFrameFactor);
+        const skidAng = Math.pow(0.930, simFrameFactor);
+        for (const p of ragdoll.personParts) {
+          Body.setVelocity(p, { x: p.velocity.x * skidX, y: p.velocity.y * skidY });
+          Body.setAngularVelocity(p, p.angularVelocity * skidAng);
+        }
+      }
+
+      for (const gear of ragdoll.gearParts) {
+        if (gear.isStatic) continue;
+        const gy = getSlopeElevation(gear.position.x);
+        const isScarf = ragdoll.scarfParts.includes(gear);
+        if (gear.position.y > gy - 14) {
+          const gDampX = Math.pow(isScarf ? 0.945 : 0.975, simFrameFactor);
+          const gDampY = Math.pow(isScarf ? 0.70 : 0.88, simFrameFactor);
+          const gDampAng = Math.pow(isScarf ? 0.82 : 0.92, simFrameFactor);
+          Body.setVelocity(gear, { x: gear.velocity.x * gDampX, y: gear.velocity.y * gDampY });
+          Body.setAngularVelocity(gear, gear.angularVelocity * gDampAng);
+
+          if (isScarf && Math.hypot(gear.velocity.x, gear.velocity.y) < 0.35) {
+            Body.setVelocity(gear, { x: 0, y: 0 });
+            Body.setAngularVelocity(gear, 0);
+          }
+        }
+      }
+
+      if (tobogganRig && tobogganRig.released) {
+        for (const tp of tobogganRig.allBodies) {
+          if (tp.isStatic) continue;
+          const tby = getSlopeElevation(tp.position.x);
+          const tpOnPond = tp.position.x >= POND_START_X && tp.position.x <= POND_END_X;
+          if (tp.position.x < OPPOSITE_SLOPE_START_X && tp.position.y > tby - 26) {
+            const dX = Math.pow(tpOnPond ? 0.994 : 0.978, simFrameFactor);
+            Body.setVelocity(tp, { x: tp.velocity.x * dX, y: tp.velocity.y * 0.94 });
+            Body.setAngularVelocity(tp, tp.angularVelocity * Math.pow(0.92, simFrameFactor));
+          }
+        }
+      }
+
+      if (snowman && snowman.hit) {
+        for (const sb of snowman.allBodies) {
+          if (sb.isStatic) continue;
+          const sy = getSlopeElevation(sb.position.x);
+          const sbOnPond = sb.position.x >= POND_START_X && sb.position.x <= POND_END_X;
+          if (sb.position.x < OPPOSITE_SLOPE_START_X && sb.position.y > sy - 20) {
+            const smDampX = Math.pow(sbOnPond ? 0.994 : 0.980, simFrameFactor);
+            Body.setVelocity(sb, { x: sb.velocity.x * smDampX, y: sb.velocity.y * 0.95 });
+            Body.setAngularVelocity(sb, sb.angularVelocity * Math.pow(0.94, simFrameFactor));
+          }
+        }
+      }
+
+      let maxLimbSpeed = 0;
+      for (const p of ragdoll.personParts) {
+        if (p.isStatic) continue;
+        const s = Math.hypot(p.velocity.x, p.velocity.y);
+        if (s > maxLimbSpeed) maxLimbSpeed = s;
+      }
+
+      let maxGearSpeed = 0;
+      for (const g of ragdoll.gearParts) {
+        if (g.isStatic) continue;
+        const s = Math.hypot(g.velocity.x, g.velocity.y);
+        if (s > maxGearSpeed) maxGearSpeed = s;
+      }
+
+      const personSettledOrNulled =
+        nulledItems.has('person') ||
+        (maxLimbSpeed < 0.28 && ragdoll.torso.position.y > localSurfaceY - 38 && ragdoll.torso.position.x < OPPOSITE_SLOPE_START_X + 240);
+
+      if (personSettledOrNulled && maxGearSpeed < 0.45) {
+        ragdollStopTimer += dt;
+        if (ragdollStopTimer > 0.55 && gamePhase !== 'STOPPED') {
+          for (const b of ragdoll.allBodies) {
+            Body.setVelocity(b, { x: 0, y: 0 });
+            Body.setAngularVelocity(b, 0);
+          }
+          if (snowman) {
+            for (const sb of snowman.allBodies) {
+              Body.setVelocity(sb, { x: 0, y: 0 });
+              Body.setAngularVelocity(sb, 0);
+            }
+          }
+          if (tobogganRig) {
+            for (const tp of tobogganRig.allBodies) {
+              Body.setVelocity(tp, { x: 0, y: 0 });
+              Body.setAngularVelocity(tp, 0);
+            }
+          }
+          gamePhase = 'STOPPED';
+          evaluateWinterWonderlandChecklist();
+        }
+      } else {
+        ragdollStopTimer = 0;
+      }
+    }
+  }
+
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const pt = particles[i];
+    pt.x += pt.vx * simFrameFactor;
+    pt.y += pt.vy * simFrameFactor;
+    pt.vy += 0.34 * simFrameFactor;
+    pt.life -= simFrameFactor;
+    if (pt.life <= 0) particles.splice(i, 1);
+  }
+
+  if (shakeAmount > 0) {
+    shakeAmount = Math.max(0, shakeAmount - 0.55 * (0.45 + 0.55 * simTimeScale));
+  }
+
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+
+  if (wideViewMode) {
+    const pastSlowmoMarker =
+      gamePhase === 'PERSON_LOCK' || gamePhase === 'FOLLOW_RAGDOLL' || gamePhase === 'STOPPED';
+    const targetWide = pastSlowmoMarker
+      ? getValleyArenaWideShot(pw, ph)
+      : getMountainWideShot(pw, ph);
+
+    mountainCam.x += (targetWide.x - mountainCam.x) * TUNING.CAMERA_LERP_WIDESHOT;
+    mountainCam.y += (targetWide.y - mountainCam.y) * TUNING.CAMERA_LERP_WIDESHOT;
+    mountainCam.zoom += (targetWide.zoom - mountainCam.zoom) * TUNING.CAMERA_LERP_WIDESHOT;
+  } else {
+    if (gamePhase === 'PERSON_LOCK' || gamePhase === 'FOLLOW_RAGDOLL' || gamePhase === 'STOPPED') {
+      const rawTx = ragdoll.torso.position.x;
+      const halfVisW = (pw * 0.5) / TUNING.ZOOM_PERSON_LOCK;
+      const clampedTx = Math.min(COURSE_END_X - halfVisW + 20, rawTx);
+      const ty = ragdoll.torso.position.y - 38;
+      mountainCam.x += (clampedTx - mountainCam.x) * TUNING.CAMERA_LERP_PERSON_LOCK;
+      mountainCam.y += (ty - mountainCam.y) * TUNING.CAMERA_LERP_PERSON_LOCK;
+      mountainCam.zoom += (TUNING.ZOOM_PERSON_LOCK - mountainCam.zoom) * 0.10;
+    } else if (snowballBody) {
+      const growthFrac = activeProjectileType === 'SNOWBALL'
+        ? (snowRadius - TUNING.INITIAL_SNOW_RADIUS) / (TUNING.MAX_SNOW_RADIUS - TUNING.INITIAL_SNOW_RADIUS)
+        : 0.05;
+      const targetZoom =
+        TUNING.ZOOM_SUMMIT - growthFrac * (TUNING.ZOOM_SUMMIT - TUNING.ZOOM_LARGE_BALL_MIN);
+
+      const leadX = gamePhase === 'ROLLING' ? snowballBody.velocity.x * 8 + snowRadius * 0.45 : 95;
+      const leadY = gamePhase === 'ROLLING' ? snowballBody.velocity.y * 3.5 - snowRadius * 0.15 : -10;
+
+      mountainCam.x += (snowballBody.position.x + leadX - mountainCam.x) * TUNING.CAMERA_LERP_BALL;
+      mountainCam.y += (snowballBody.position.y + leadY - mountainCam.y) * TUNING.CAMERA_LERP_BALL;
+      mountainCam.zoom += (targetZoom - mountainCam.zoom) * 0.08;
+    }
+  }
+
+  const activeBody =
+    (gamePhase === 'FOLLOW_RAGDOLL' || gamePhase === 'STOPPED' || !snowballBody)
+      ? ragdoll.torso
+      : snowballBody;
+  const spd = activeBody ? Math.hypot(activeBody.velocity.x, activeBody.velocity.y) : 0;
+  const diamFt = ((snowRadius * 2) / TUNING.PIXELS_PER_FOOT).toFixed(1);
+  document.getElementById('hudSize').textContent = activeProjectileType === 'TOBOGGAN' ? 'SLED' : `${diamFt} ft`;
+  document.getElementById('hudSpeed').textContent = `${(spd * 2.35).toFixed(1)} mph`;
+  document.getElementById('hudDist').textContent = `${maxSlopeDistMeters} m`;
+  updateTelemetryHud();
+
+  const growthFrac = activeProjectileType === 'SNOWBALL'
+    ? (snowRadius - TUNING.INITIAL_SNOW_RADIUS) / (TUNING.MAX_SNOW_RADIUS - TUNING.INITIAL_SNOW_RADIUS)
+    : 0;
+  const activeCam = getMainScreenCamera();
+  const isWideActive = wideViewMode || activeCam.zoom < 0.45;
+  const projSpeed = snowballBody && !snowballDispersed
+    ? Math.hypot(snowballBody.velocity.x, snowballBody.velocity.y)
+    : 0;
+
+  ChiptuneAudio.updateContinuous({
+    isWideShot: isWideActive,
+    inCutscene: false,
+    onSnow: onSnowContactFrames > 0 && !snowballDispersed && gamePhase !== 'AIM',
+    speed: projSpeed,
+    airSpeed: spd,
+    growthFrac,
+    isToboggan: activeProjectileType === 'TOBOGGAN'
+  });
+}
+
+// ============================================================================
+// 16/32-BIT SNES RENDERING ENGINE + CANADIANA TOBOGGAN & NORDIC-PLAID RIDER
+// ============================================================================
+function px(g, x, y, w, h, col) {
+  g.fillStyle = col;
+  g.fillRect(Math.floor(x), Math.floor(y), Math.ceil(w), Math.ceil(h));
+}
+
+function drawSkyAndParallaxSilhouettes(g, w, h, cObj) {
+  const b1 = Math.floor(h * 0.22);
+  const b2 = Math.floor(h * 0.46);
+  const b3 = Math.floor(h * 0.68);
+  const b4 = Math.floor(h * 0.85);
+
+  px(g, 0, 0, w, b1, PAL.SKY_TOP);
+  px(g, 0, b1, w, b2 - b1, PAL.SKY_UPPER);
+  px(g, 0, b2, w, b3 - b2, PAL.SKY_MID);
+  px(g, 0, b3, w, b4 - b3, PAL.SKY_LOW);
+  px(g, 0, b4, w, h - b4 + 2, PAL.SKY_HORIZON);
+
+  for (const pk of farPeaks) {
+    const sx = (pk.x - cObj.x * 0.14) * cObj.zoom + w * 0.5;
+    const sy = (pk.y - cObj.y * 0.10) * cObj.zoom + h * 0.45;
+    const pw = pk.w * cObj.zoom;
+    const ph = pk.h * cObj.zoom;
+    if (sx + pw < -80 || sx - pw > w + 80) continue;
+
+    const steps = 16;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const ry = sy - ph * 0.5 + t * ph;
+      const rh = ph / steps + 1.5;
+      const jag = (hash2D(pk.jagSeed, s) - 0.5) * 0.08 * pw;
+      const halfSpan = (0.04 + Math.pow(t, 0.88) * 0.62) * pw;
+
+      px(g, sx - halfSpan + jag, ry, halfSpan * 0.38, rh, t < 0.42 ? PAL.FAR_MTN_SNOW : PAL.FAR_MTN_HI);
+      px(g, sx - halfSpan * 0.62 + jag, ry, halfSpan * 1.62, rh, PAL.FAR_MTN_DARK);
+    }
+  }
+
+  for (const mp of midPeaks) {
+    const sx = (mp.x - cObj.x * 0.30) * cObj.zoom + w * 0.5;
+    const sy = (mp.y - cObj.y * 0.23) * cObj.zoom + h * 0.48;
+    const mw = mp.w * cObj.zoom;
+    const mh = mp.h * cObj.zoom;
+    if (sx + mw < -80 || sx - mw > w + 80) continue;
+
+    const steps = 12;
+    for (let s = 0; s < steps; s++) {
+      const t = s / steps;
+      const ry = sy - mh * 0.5 + t * mh;
+      const rh = mh / steps + 1.5;
+      const jag = (hash2D(mp.jagSeed + 7, s) - 0.5) * 0.09 * mw;
+      const halfSpan = (0.08 + t * 0.68) * mw;
+      px(g, sx - halfSpan + jag, ry, halfSpan * 0.30, rh, PAL.MID_MTN_ROCK);
+      px(g, sx - halfSpan * 0.70 + jag, ry, halfSpan * 1.70, rh, PAL.MID_MTN_DARK);
+    }
+  }
+
+  for (const sp of valleySparkles) {
+    const sx = sp.normX * w;
+    const sy = sp.normY * h;
+    const twinkle = Math.sin(sp.phase) > 0;
+    const arm = twinkle ? 4 : 2;
+    px(g, sx - arm, sy, arm * 2 + 1, 1, PAL.SNOW_HI);
+    px(g, sx, sy - arm, 1, arm * 2 + 1, PAL.SNOW_HI);
+    px(g, sx - 1, sy - 1, 3, 3, sp.color);
+  }
+}
+
+function findTerrainIndexForX(worldX) {
+  let lo = 0;
+  let hi = terrainPts.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (terrainPts[mid].x < worldX) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+
+function drawDetailedMountainSlope(g, w, h, cObj, isMicro = false) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const minWorldX = cObj.x - (w * 0.68) / z;
+  const maxWorldX = cObj.x + (w * 0.68) / z;
+  const startIdx = Math.max(0, findTerrainIndexForX(minWorldX) - 3);
+  const endIdx = Math.min(terrainPts.length - 1, findTerrainIndexForX(maxWorldX) + 3);
+  if (endIdx <= startIdx) return;
+
+  g.save();
+  g.beginPath();
+  for (let i = startIdx; i <= endIdx; i++) {
+    const sx = (terrainPts[i].x - cObj.x) * z + cx;
+    const sy = (terrainPts[i].y - cObj.y) * z + cy;
+    if (i === startIdx) g.moveTo(sx, sy);
+    else g.lineTo(sx, sy);
+  }
+  const rightScreenX = (terrainPts[endIdx].x - cObj.x) * z + cx + 180;
+  const leftScreenX = (terrainPts[startIdx].x - cObj.x) * z + cx;
+  const bottomY = h + 220;
+  g.lineTo(rightScreenX, bottomY);
+  g.lineTo(leftScreenX, bottomY);
+  g.closePath();
+  g.clip();
+
+  px(g, leftScreenX - 8, -320, rightScreenX - leftScreenX + 196, bottomY + 340, PAL.ROCK_VOID);
+
+  if (!isMicro) {
+    const strataLayers = [
+      { offset: 22, thick: 18, col: PAL.ROCK_DARK },
+      { offset: 40, thick: 22, col: PAL.ROCK_MID },
+      { offset: 62, thick: 16, col: PAL.ROCK_LIGHT },
+      { offset: 78, thick: 28, col: PAL.ROCK_DARK }
+    ];
+    for (const layer of strataLayers) {
+      g.beginPath();
+      for (let i = startIdx; i <= endIdx; i++) {
+        const wobble = Math.sin(i * 0.35 + layer.offset) * 5;
+        const sx = (terrainPts[i].x - cObj.x) * z + cx;
+        const sy = (terrainPts[i].y + layer.offset + wobble - cObj.y) * z + cy;
+        if (i === startIdx) g.moveTo(sx, sy);
+        else g.lineTo(sx, sy);
+      }
+      for (let i = endIdx; i >= startIdx; i--) {
+        const wobble = Math.sin(i * 0.35 + layer.offset) * 5;
+        const sx = (terrainPts[i].x - cObj.x) * z + cx;
+        const sy = (terrainPts[i].y + layer.offset + layer.thick + wobble - cObj.y) * z + cy;
+        g.lineTo(sx, sy);
+      }
+      g.closePath();
+      g.fillStyle = layer.col;
+      g.fill();
+    }
+
+    for (let i = startIdx; i < endIdx; i++) {
+      const feat = slopeFeatures[i];
+      if (!feat) continue;
+      for (const sh of feat.shelves) {
+        const rx = (feat.x + sh.dx - cObj.x) * z + cx;
+        const ry = (feat.y + sh.depth - cObj.y) * z + cy;
+        const rw = Math.max(4, sh.w * z);
+        const rh = Math.max(3, sh.h * z);
+        if (ry > h + 40 || ry < -200) continue;
+
+        if (sh.isBoulder) {
+          px(g, rx - rw * 0.5, ry + 2, rw, rh, PAL.ROCK_VOID);
+          px(g, rx - rw * 0.46, ry, rw * 0.92, rh * 0.85, PAL.ROCK_DARK);
+          px(g, rx - rw * 0.42, ry, rw * 0.68, rh * 0.62, PAL.ROCK_MID);
+          px(g, rx - rw * 0.38, ry, rw * 0.44, rh * 0.34, PAL.ROCK_HI);
+        } else {
+          px(g, rx - rw * 0.5, ry, rw, rh * 0.45, PAL.ROCK_HI);
+          px(g, rx - rw * 0.45, ry + rh * 0.45, rw * 0.9, rh * 0.4, PAL.ROCK_MID);
+        }
+      }
+    }
+  }
+
+  const snowThick = Math.max(6, 20 * z);
+  const drawSnowRibbon = (nStart, nEnd, color) => {
+    g.beginPath();
+    for (let i = startIdx; i <= endIdx; i++) {
+      const ang = getSlopeAngleAt(terrainPts[i].x);
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const sx = (terrainPts[i].x - cObj.x) * z + cx + nx * nStart;
+      const sy = (terrainPts[i].y - cObj.y) * z + cy + ny * nStart;
+      if (i === startIdx) g.moveTo(sx, sy);
+      else g.lineTo(sx, sy);
+    }
+    for (let i = endIdx; i >= startIdx; i--) {
+      const ang = getSlopeAngleAt(terrainPts[i].x);
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+      const sx = (terrainPts[i].x - cObj.x) * z + cx + nx * nEnd;
+      const sy = (terrainPts[i].y - cObj.y) * z + cy + ny * nEnd;
+      g.lineTo(sx, sy);
+    }
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+  };
+
+  drawSnowRibbon(snowThick * 0.45, snowThick * 1.0, PAL.SNOW_SHADE);
+  drawSnowRibbon(0, snowThick * 0.50, PAL.SNOW_HI);
+  g.restore();
+
+  const pondLeftScr = (POND_START_X - cObj.x) * z + cx;
+  const pondRightScr = (POND_END_X - cObj.x) * z + cx;
+  const pondTopScr = (getFlatFloorY() - cObj.y) * z + cy;
+  if (pondRightScr > -20 && pondLeftScr < w + 20) {
+    const pw = Math.max(4, pondRightScr - pondLeftScr);
+    const ph = Math.max(5, 13 * z);
+    px(g, pondLeftScr, pondTopScr, pw, ph, PAL.POND_RIM);
+    px(g, pondLeftScr + 2 * z, pondTopScr, Math.max(2, pw - 4 * z), ph * 0.65, PAL.POND_ICE_MID);
+    px(g, pondLeftScr + 4 * z, pondTopScr, Math.max(2, pw - 8 * z), Math.max(2, 3 * z), PAL.POND_ICE_HI);
+  }
+}
+
+function drawSummitCaveAndOverhangCliff(g, w, h, cObj) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const lipX = (TUNING.CLIFF_LIP_X - cObj.x) * z + cx;
+  const topY = (TUNING.CLIFF_TOP_Y - cObj.y) * z + cy;
+  const backX = (TUNING.CLIFF_LIP_X - 360 - cObj.x) * z + cx;
+  const undercutX = (TUNING.SLOPE_ORIGIN_X - cObj.x) * z + cx;
+  const undercutY = (TUNING.SLOPE_ORIGIN_Y - cObj.y) * z + cy;
+
+  if (lipX < -160 || backX > w + 160) return;
+
+  g.save();
+  g.beginPath();
+  g.moveTo(backX, topY - 95 * z);
+  g.lineTo(lipX - 155 * z, topY - 82 * z);
+  g.lineTo(lipX - 95 * z, topY);
+  g.lineTo(lipX, topY);
+  g.lineTo(lipX - 14 * z, topY + 28 * z);
+  g.lineTo(lipX - 48 * z, topY + 58 * z);
+  g.lineTo(undercutX + 18 * z, undercutY - 22 * z);
+  g.lineTo(undercutX - 10 * z, undercutY + 90 * z);
+  g.lineTo(backX, h + 120);
+  g.closePath();
+  g.clip();
+
+  px(g, backX, topY - 110 * z, lipX - backX + 20, h + 240, PAL.ROCK_DARK);
+  const rowStep = Math.max(4, Math.round(12 * z));
+  for (let ry = topY - 95 * z; ry < undercutY + 110 * z; ry += rowStep) {
+    const rIdx = Math.floor((ry - topY) / rowStep);
+    const jag = ((rIdx * 17) % 5) * 6 * z;
+    px(g, backX, ry, (lipX - backX) * 0.62 + jag, rowStep - 1, rIdx % 2 === 0 ? PAL.ROCK_MID : PAL.ROCK_LIGHT);
+    px(g, lipX - 68 * z + jag * 0.3, ry, 72 * z, rowStep - 1, PAL.ROCK_VOID);
+  }
+  g.restore();
+
+  const caveX = lipX - 158 * z;
+  const caveBaseY = topY + 2 * z;
+  const caveW = 86 * z;
+  const caveH = 68 * z;
+  for (let r = 0; r < 11; r++) {
+    const t = r / 10;
+    const span = caveW * (0.58 + Math.sin(t * Math.PI * 0.86) * 0.48);
+    const ry = caveBaseY - caveH + t * caveH;
+    const rh = caveH / 11 + 2;
+    px(g, caveX - span * 0.5, ry, span * 0.45, rh, PAL.ROCK_HI);
+    px(g, caveX - span * 0.05, ry, span * 0.35, rh, PAL.ROCK_MID);
+    px(g, caveX + span * 0.30, ry, span * 0.22, rh, PAL.ROCK_DARK);
+  }
+
+  const archW = 38 * z;
+  const archH = 44 * z;
+  px(g, caveX - archW * 0.5 - 2 * z, caveBaseY - archH - 2 * z, archW + 4 * z, archH + 2 * z, PAL.ROCK_VOID);
+  px(g, caveX - archW * 0.5, caveBaseY - archH, archW, archH, PAL.CAVE_DARK);
+
+  const deckLeft = caveX - 45 * z;
+  const deckW = lipX - deckLeft + 4 * z;
+  px(g, deckLeft, topY, deckW, 6 * z, PAL.SNOW_HI);
+  px(g, deckLeft, topY + 6 * z, deckW - 3 * z, 5 * z, PAL.SNOW_LIGHT);
+  px(g, deckLeft, topY + 11 * z, deckW - 8 * z, 4 * z, PAL.SNOW_SHADE);
+}
+
+function drawValleyBackstopScenery(g, w, h, cObj) {
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  for (const obj of pondShoreObjects) {
+    const sx = (obj.x - cObj.x) * z + cx;
+    const sy = (obj.baseY - cObj.y) * z + cy;
+    if (sx < -180 || sx > w + 180) continue;
+
+    if (obj.kind === 'BOULDER') {
+      const bw = obj.w * z;
+      const bh = obj.h * z;
+      px(g, sx - bw * 0.5, sy - bh * 0.85, bw, bh * 0.85, PAL.ROCK_VOID);
+      px(g, sx - bw * 0.46, sy - bh * 0.92, bw * 0.92, bh * 0.82, PAL.ROCK_DARK);
+      px(g, sx - bw * 0.42, sy - bh * 0.92, bw * 0.68, bh * 0.62, PAL.ROCK_MID);
+      px(g, sx - bw * 0.34, sy - bh * 0.96, bw * 0.55, Math.max(2, 4 * z), PAL.SNOW_HI);
+    } else if (obj.kind === 'SPRUCE') {
+      const tw = obj.w * z;
+      const th = obj.h * z;
+      const trunkW = Math.max(4, tw * 0.22);
+      px(g, sx - trunkW * 0.5, sy - th * 0.32, trunkW, th * 0.32, PAL.TRUNK_WOOD);
+
+      const tiers = obj.h > 200 ? 10 : 7;
+      for (let t = 0; t < tiers; t++) {
+        const frac = t / tiers;
+        const tierW = tw * (0.24 + frac * 0.78);
+        const tierH = (th * 0.82) / tiers;
+        const ty = sy - th * 0.98 + t * (tierH * 0.74);
+
+        const rows = 3;
+        for (let r = 0; r < rows; r++) {
+          const rt = r / rows;
+          const rw = Math.max(4, tierW * (0.28 + rt * 0.72));
+          const ry = ty + r * (tierH / rows);
+          const rh = Math.max(2, tierH / rows + 1);
+          px(g, sx - rw * 0.5, ry, rw * 0.44, rh, PAL.PINE_HI);
+          px(g, sx - rw * 0.06, ry, rw * 0.36, rh, PAL.PINE_MID);
+          px(g, sx + rw * 0.30, ry, rw * 0.20, rh, PAL.PINE_DARK);
+          if (r === 0) {
+            px(g, sx - rw * 0.34, ry, Math.max(2, rw * 0.68), Math.max(1.5, 2.5 * z), PAL.SNOW_HI);
+          }
+        }
+      }
+    }
+  }
+}
+
+function drawFlyingBirds(g, w, h, cObj) {
+  if (flyingBirds.length === 0) return;
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  for (const b of flyingBirds) {
+    const sx = (b.x - cObj.x) * z + cx;
+    const sy = (b.y - cObj.y) * z + cy;
+    if (sx < -40 || sx > w + 40 || sy < -40 || sy > h + 40) continue;
+
+    const wingUp = Math.sin(b.flapPhase) > 0;
+    const dir = b.vx >= 0 ? 1 : -1;
+    const s = Math.max(1.2, 2.2 * z);
+
+    g.save();
+    g.translate(sx, sy);
+    g.scale(dir, 1);
+
+    if (b.species === 'CARDINAL') {
+      px(g, -3 * s, -1 * s, 6 * s, 3 * s, PAL.CARDINAL_RED);
+      px(g, 1 * s, -2.5 * s, 2 * s, 2 * s, PAL.CARDINAL_RED);
+      px(g, 3 * s, -0.5 * s, 1.5 * s, 1 * s, PAL.TOQUE_MAIN);
+      px(g, -1 * s, wingUp ? -4 * s : 1.5 * s, 3 * s, 2.5 * s, PAL.CARDINAL_DARK);
+    } else if (b.species === 'BLUEJAY') {
+      px(g, -3.5 * s, -1 * s, 7 * s, 3 * s, PAL.BLUEJAY_BLUE);
+      px(g, -2 * s, 0.5 * s, 4 * s, 1.5 * s, PAL.SNOW_HI);
+      px(g, 1 * s, -2.5 * s, 2 * s, 2 * s, PAL.BLUEJAY_LIGHT);
+      px(g, -1 * s, wingUp ? -4.2 * s : 1.5 * s, 3.5 * s, 2.5 * s, PAL.BLUEJAY_LIGHT);
+    } else {
+      px(g, -3.5 * s, -1 * s, 7 * s, 3 * s, PAL.WOODPECKER_BLK);
+      px(g, -2 * s, 0, 4 * s, 1.5 * s, PAL.SNOW_HI);
+      px(g, 1.5 * s, -2 * s, 2.2 * s, 2 * s, PAL.WOODPECKER_RED);
+      px(g, 3.5 * s, -0.5 * s, 2 * s, 1 * s, PAL.ROCK_HI);
+      px(g, -1 * s, wingUp ? -4 * s : 1.5 * s, 3.2 * s, 2.5 * s, PAL.WOODPECKER_BLK);
+    }
+
+    g.restore();
+  }
+}
+
+function drawSnesYeti(g, w, h, cObj) {
+  const z = cObj.zoom;
+  const x = (TUNING.CLIFF_LIP_X - 72 - cObj.x) * z + w * 0.5;
+  const y = (TUNING.CLIFF_TOP_Y - cObj.y) * z + h * 0.46;
+  if (x < -120 || x > w + 120) return;
+
+  const backSwing = yetiLegState === -1 ? -13 * z * Math.max(0.25, raisingPower) : 0;
+  const kickFollow = yetiLegState === 1 ? 16 * z : 0;
+  const kickLift = yetiLegState === 1 ? -6 * z : (yetiLegState === -1 ? -3 * z * raisingPower : 0);
+
+  px(g, x - 14 * z, y - 22 * z, 11 * z, 22 * z, PAL.YETI_SHADE);
+  px(g, x + 3 * z + backSwing + kickFollow, y - 22 * z + kickLift, 12 * z, 22 * z, PAL.YETI_MID);
+  px(g, x - 19 * z, y - 54 * z, 38 * z, 34 * z, PAL.YETI_MID);
+  px(g, x - 19 * z, y - 54 * z, 13 * z, 31 * z, PAL.YETI_HI);
+  px(g, x - 12 * z, y - 74 * z, 24 * z, 22 * z, PAL.YETI_MID);
+  px(g, x - 9 * z, y - 66 * z, 18 * z, 10 * z, PAL.YETI_FACE);
+  px(g, x - 5 * z, y - 63 * z, 3 * z, 3 * z, PAL.YETI_EYE);
+  px(g, x + 3 * z, y - 63 * z, 3 * z, 3 * z, PAL.YETI_EYE);
+
+  if (gamePhase === 'AIM' && snowballBody && !snowballDispersed) {
+    const isToboggan = activeProjectileType === 'TOBOGGAN';
+    const rad = (selectedAngleDeg * Math.PI) / 180;
+    const previewSpd =
+      (TUNING.MIN_KICK_SPEED + selectedArc * (TUNING.MAX_KICK_SPEED - TUNING.MIN_KICK_SPEED)) *
+      (isToboggan ? TUNING.TOBOGGAN_KICK_MULT : 1.0);
+    let vx = Math.cos(rad) * previewSpd * (0.84 + selectedArc * 0.36);
+    let vy = -Math.sin(rad) * previewSpd * 0.85;
+    let simX = snowballBody.position.x;
+    let simY = snowballBody.position.y;
+    const gStep = TUNING.GRAVITY_Y * 0.001 * 16.66 * 16.66;
+
+    for (let step = 1; step <= 27; step++) {
+      vy += gStep;
+      simX += vx;
+      simY += vy;
+      if (step % 3 === 0) {
+        const dx = (simX - cObj.x) * z + w * 0.5;
+        const dy = (simY - cObj.y) * z + h * 0.46;
+        px(g, dx - 3 * z, dy - 3 * z, 6 * z, 6 * z, isToboggan ? PAL.PLAID_RED : '#b038ff');
+        px(g, dx - 1.5 * z, dy - 1.5 * z, 3 * z, 3 * z, isToboggan ? PAL.NORDIC_CREAM : '#8be8ff');
+      }
+    }
+  }
+}
+
+function drawShadedPixelSphere(g, radiusScreen, angle, extraDetailFn) {
+  const r = Math.max(2, radiusScreen);
+  g.save();
+  g.rotate(angle);
+
+  const step = Math.max(1.2, Math.min(4, Math.round(r * 0.14)));
+  for (let py = -r; py <= r; py += step) {
+    const ny = py / r;
+    const span = Math.sqrt(Math.max(0, 1 - ny * ny)) * r;
+    if (span <= 0.3) continue;
+
+    px(g, -span, py, span * 2, step, PAL.SNOW_DEEP);
+    const inner = Math.max(0, span - step * 1.15);
+    if (inner > 0) {
+      const bandCol = ny > 0.40 ? PAL.SNOW_SHADE : ny > 0.04 ? PAL.SNOW_MID : PAL.SNOW_LIGHT;
+      px(g, -inner, py, inner * 2, step, bandCol);
+    }
+    if (ny < -0.08 && ny > -0.82) {
+      px(g, -span * 0.72, py, span * 0.68, step, PAL.SNOW_HI);
+    }
+  }
+
+  if (extraDetailFn) extraDetailFn(r);
+  g.restore();
+}
+
+// Helper: Draw Classic Curved-Hood Canadiana Wooden Toboggan Plank
+function drawWoodenTobogganPlank(g, sc) {
+  // Flat ash wood runner base
+  px(g, -22 * sc, 3 * sc, 42 * sc, 4 * sc, PAL.TOB_ASH_MAIN);
+  px(g, -22 * sc, 3 * sc, 42 * sc, 1.5 * sc, PAL.TOB_ASH_HI);
+  px(g, -22 * sc, 6 * sc, 42 * sc, 1.5 * sc, PAL.TOB_ASH_DARK);
+
+  // Classic curled steam-bent front toboggan hood (right side)
+  px(g, 18 * sc, -1 * sc, 5 * sc, 6 * sc, PAL.TOB_ASH_MAIN);
+  px(g, 19 * sc, -6 * sc, 5 * sc, 6 * sc, PAL.TOB_ASH_HI);
+  px(g, 16 * sc, -10 * sc, 6 * sc, 4 * sc, PAL.TOB_ASH_MAIN);
+  px(g, 13 * sc, -11 * sc, 4 * sc, 3 * sc, PAL.TOB_ASH_DARK);
+
+  // Wood slat cross-bars & crimson tow rope tied from hood back to rider's hands
+  px(g, -16 * sc, 2 * sc, 4 * sc, 2 * sc, PAL.TOB_ASH_DARK);
+  px(g, -4 * sc, 2 * sc, 4 * sc, 2 * sc, PAL.TOB_ASH_DARK);
+  px(g, 8 * sc, 2 * sc, 4 * sc, 2 * sc, PAL.TOB_ASH_DARK);
+  px(g, 4 * sc, -9 * sc, 11 * sc, 1.5 * sc, PAL.TOB_ROPE);
+  px(g, 1 * sc, -7 * sc, 4 * sc, 1.5 * sc, PAL.TOB_ROPE);
+}
+
+// Render Posed Canadiana Toboggan + Nordic-Meets-Buffalo-Plaid Rider (used in Item Box & pre-99% ride)
+function drawCanadianaTobogganSprite(g, scale, angle, yOffset = 0) {
+  g.save();
+  g.translate(0, yOffset);
+  g.rotate(angle);
+
+  const sc = scale;
+
+  // 1. Seated Denim Legs & Winter Boots stretched forward onto the toboggan
+  px(g, -2 * sc, -2 * sc, 17 * sc, 5 * sc, PAL.DENIM_BLUE);
+  px(g, 13 * sc, -4 * sc, 5 * sc, 7 * sc, PAL.BOOT_DARK);
+
+  // 2. Buffalo-Plaid Jacket Torso (Red & Charcoal Checkered Pattern!)
+  px(g, -11 * sc, -18 * sc, 13 * sc, 17 * sc, PAL.PLAID_RED);
+  // Buffalo plaid dark check squares
+  px(g, -11 * sc, -18 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+  px(g, -3 * sc, -18 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+  px(g, -7 * sc, -14 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+  px(g, -11 * sc, -10 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+  px(g, -3 * sc, -10 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+  px(g, -7 * sc, -6 * sc, 4 * sc, 4 * sc, PAL.PLAID_DARK);
+
+  // 3. Nordic Knit Yoke & Cream/Navy/Gold Snowflake Collar + Knit Toque
+  px(g, -11 * sc, -19 * sc, 13 * sc, 4 * sc, PAL.NORDIC_CREAM);
+  px(g, -9 * sc, -18 * sc, 2 * sc, 2 * sc, PAL.NORDIC_NAVY);
+  px(g, -5 * sc, -18 * sc, 2 * sc, 2 * sc, PAL.PLAID_RED);
+  px(g, -1 * sc, -18 * sc, 2 * sc, 2 * sc, PAL.NORDIC_NAVY);
+
+  // 4. Rider Head & Nordic-Patterned Toque with Pom-Pom
+  px(g, -9 * sc, -30 * sc, 11 * sc, 11 * sc, PAL.SKIN_HI);
+  px(g, -2 * sc, -26 * sc, 2 * sc, 2 * sc, PAL.CHARCOAL);
+  px(g, -10 * sc, -34 * sc, 12 * sc, 5 * sc, PAL.NORDIC_NAVY);
+  px(g, -10 * sc, -32 * sc, 12 * sc, 2 * sc, PAL.NORDIC_CREAM);
+  px(g, -7 * sc, -32 * sc, 2 * sc, 2 * sc, PAL.PLAID_RED);
+  px(g, -3 * sc, -32 * sc, 2 * sc, 2 * sc, PAL.NORDIC_GOLD);
+  px(g, -6 * sc, -38 * sc, 5 * sc, 4 * sc, PAL.PLAID_RED);
+
+  // 5. Buffalo-Plaid Sleeve & Nordic Knit Mitten holding the tow rope
+  px(g, -6 * sc, -13 * sc, 11 * sc, 5 * sc, PAL.PLAID_RED);
+  px(g, -3 * sc, -13 * sc, 3 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, 3 * sc, -13 * sc, 4 * sc, 4 * sc, PAL.NORDIC_CREAM);
+
+  // 6. Classic Curved-Hood Canadiana Wooden Toboggan underneath
+  drawWoodenTobogganPlank(g, sc);
+
+  g.restore();
+}
+
+// Render Toboggan + Rider (either posed together before 99% course, or separated into ragdoll rider + loose sled!)
+function drawCanadianaTobogganWorld(g, w, h, cObj) {
+  if (!tobogganRig || nulledItems.has('kickedItem')) return;
+  const z = cObj.zoom;
+  const sc = z * TUNING.TOBOGGAN_SCALE;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const scr = (body) => ({
+    x: (body.position.x - cObj.x) * z + cx,
+    y: (body.position.y - cObj.y) * z + cy,
+    a: body.angle
+  });
+
+  const sledP = scr(tobogganRig.sledBody);
+  if (!tobogganRig.released) {
+    if (sledP.x < -120 || sledP.x > w + 120) return;
+    g.save();
+    g.translate(sledP.x, sledP.y);
+    drawCanadianaTobogganSprite(g, sc, sledP.a, 0);
+    g.restore();
+    return;
+  }
+
+  // Post-99% Release: Render separate Wooden Toboggan Sled AND Articulated Ragdoll Nordic/Plaid Rider!
+  if (sledP.x > -120 && sledP.x < w + 120) {
+    g.save();
+    g.translate(sledP.x, sledP.y);
+    g.rotate(sledP.a);
+    drawWoodenTobogganPlank(g, sc);
+    g.restore();
+  }
+
+  const rp = tobogganRig.riderParts;
+  if (!rp) return;
+  const tP = scr(rp.torso);
+  if (tP.x < -120 || tP.x > w + 120) return;
+
+  for (const leg of [rp.legL, rp.legR]) {
+    const lP = scr(leg);
+    g.save();
+    g.translate(lP.x, lP.y);
+    g.rotate(lP.a);
+    px(g, -7.5 * sc, -2.8 * sc, 13 * sc, 5.5 * sc, PAL.DENIM_BLUE);
+    px(g, 4.5 * sc, -3.5 * sc, 5 * sc, 6.5 * sc, PAL.BOOT_DARK);
+    g.restore();
+  }
+
+  g.save();
+  g.translate(tP.x, tP.y);
+  g.rotate(tP.a);
+  px(g, -7.5 * sc, -10.5 * sc, 15 * sc, 21 * sc, PAL.PLAID_RED);
+  px(g, -7.5 * sc, -10.5 * sc, 5 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, 2.5 * sc, -10.5 * sc, 5 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, -2.5 * sc, -5.5 * sc, 5 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, -7.5 * sc, -0.5 * sc, 5 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, 2.5 * sc, -0.5 * sc, 5 * sc, 5 * sc, PAL.PLAID_DARK);
+  px(g, -7.5 * sc, -11.5 * sc, 15 * sc, 4 * sc, PAL.NORDIC_CREAM);
+  px(g, -4 * sc, -10.5 * sc, 3 * sc, 2 * sc, PAL.NORDIC_NAVY);
+  px(g, 1 * sc, -10.5 * sc, 3 * sc, 2 * sc, PAL.PLAID_RED);
+  g.restore();
+
+  for (const arm of [rp.armL, rp.armR]) {
+    const aP = scr(arm);
+    g.save();
+    g.translate(aP.x, aP.y);
+    g.rotate(aP.a);
+    px(g, -2.8 * sc, -7 * sc, 5.5 * sc, 11 * sc, PAL.PLAID_RED);
+    px(g, -2.8 * sc, -3 * sc, 5.5 * sc, 3 * sc, PAL.PLAID_DARK);
+    px(g, -3 * sc, 4 * sc, 6 * sc, 3.5 * sc, PAL.NORDIC_CREAM);
+    g.restore();
+  }
+
+  const hP = scr(rp.head);
+  g.save();
+  g.translate(hP.x, hP.y);
+  g.rotate(hP.a);
+  px(g, -6.5 * sc, -6.5 * sc, 13 * sc, 13 * sc, PAL.SKIN_HI);
+  px(g, 1 * sc, -2.5 * sc, 2 * sc, 2 * sc, PAL.CHARCOAL);
+  px(g, -7 * sc, -10.5 * sc, 14 * sc, 5 * sc, PAL.NORDIC_NAVY);
+  px(g, -7 * sc, -8.5 * sc, 14 * sc, 2 * sc, PAL.NORDIC_CREAM);
+  px(g, -3 * sc, -14.5 * sc, 6 * sc, 4 * sc, PAL.PLAID_RED);
+  g.restore();
+}
+
+function drawClassicSnowman(g, w, h, cObj) {
+  if (!snowman) return;
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const scr = (body) => ({
+    x: (body.position.x - cObj.x) * z + cx,
+    y: (body.position.y - cObj.y) * z + cy,
+    a: body.angle
+  });
+
+  if (!nulledItems.has('smBase')) {
+    const baseP = scr(snowman.baseBall);
+    if (baseP.x > -80 && baseP.x < w + 80) {
+      g.save();
+      g.translate(baseP.x, baseP.y);
+      drawShadedPixelSphere(g, snowman.rBase * z, baseP.a);
+      g.restore();
+    }
+  }
+
+  if (!nulledItems.has('smMid')) {
+    const midP = scr(snowman.midBall);
+    if (midP.x > -80 && midP.x < w + 80) {
+      g.save();
+      g.translate(midP.x, midP.y);
+      g.save();
+      g.rotate(midP.a);
+      px(g, -snowman.rMid * z - 7 * z, -3 * z, 8 * z, 2 * z, PAL.TWIG_BARK);
+      px(g, snowman.rMid * z - 1 * z, -4 * z, 7 * z, 2 * z, PAL.TWIG_BARK);
+      g.restore();
+      drawShadedPixelSphere(g, snowman.rMid * z, midP.a, (r) => {
+        const coalSz = Math.max(1.5, 2.5 * z);
+        px(g, r * 0.18, -r * 0.38, coalSz, coalSz, PAL.CHARCOAL);
+        px(g, r * 0.22, 0, coalSz, coalSz, PAL.CHARCOAL);
+        px(g, r * 0.18, r * 0.38, coalSz, coalSz, PAL.CHARCOAL);
+      });
+      g.restore();
+    }
+  }
+
+  if (!nulledItems.has('smHead')) {
+    const headP = scr(snowman.headBall);
+    if (headP.x > -80 && headP.x < w + 80) {
+      g.save();
+      g.translate(headP.x, headP.y);
+      drawShadedPixelSphere(g, snowman.rHead * z, headP.a, (r) => {
+        const eyeSz = Math.max(1.6, 2.6 * z);
+        px(g, -r * 0.05, -r * 0.36, eyeSz, eyeSz, PAL.CHARCOAL);
+        px(g, r * 0.42, -r * 0.36, eyeSz, eyeSz, PAL.CHARCOAL);
+      });
+      g.restore();
+    }
+  }
+
+  if (!nulledItems.has('smCarrot')) {
+    const carrotP = scr(snowman.carrotNose);
+    if (carrotP.x > -80 && carrotP.x < w + 80) {
+      g.save();
+      g.translate(carrotP.x, carrotP.y);
+      g.rotate(carrotP.a);
+      px(g, -5 * z, -2.2 * z, 5 * z, 4.4 * z, PAL.CARROT_MAIN);
+      px(g, -5 * z, -2.2 * z, 5 * z, 1.6 * z, PAL.CARROT_HI);
+      px(g, 0, -1.5 * z, 3.5 * z, 3.0 * z, PAL.CARROT_MAIN);
+      px(g, 3.2 * z, -0.9 * z, 2.5 * z, 1.8 * z, PAL.CARROT_SHADE);
+      g.restore();
+    }
+  }
+}
+
+function drawEndMountainPerson(g, w, h, nowMs, cObj) {
+  if (!ragdoll) return;
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const scr = (body) => ({
+    x: (body.position.x - cObj.x) * z + cx,
+    y: (body.position.y - cObj.y) * z + cy,
+    a: body.angle
+  });
+
+  const isSculpting = !ragdoll.hit && (gamePhase === 'CUTSCENE' || gamePhase === 'AIM' || gamePhase === 'ROLLING');
+  const patWave = isSculpting ? Math.sin(nowMs * 0.011) : 0;
+  const patWaveAlt = isSculpting ? Math.cos(nowMs * 0.011) : 0;
+
+  if (!nulledItems.has('person')) {
+    const tScreen = scr(ragdoll.torso);
+    if (tScreen.x > -140 && tScreen.x < w + 140) {
+      for (const leg of [ragdoll.legL, ragdoll.legR]) {
+        const p = scr(leg);
+        g.save();
+        g.translate(p.x, p.y);
+        g.rotate(p.a);
+        px(g, -3.5 * z, -11 * z, 7 * z, 17 * z, PAL.PANTS_MAIN);
+        px(g, -4 * z, 5 * z, 9 * z, 6 * z, PAL.BOOT_DARK);
+        g.restore();
+      }
+
+      g.save();
+      g.translate(tScreen.x, tScreen.y);
+      g.rotate(tScreen.a + (isSculpting ? -0.06 : 0));
+      px(g, -9 * z, -13 * z, 18 * z, 26 * z, PAL.PARKA_MAIN);
+      px(g, -9 * z, -13 * z, 6 * z, 24 * z, PAL.PARKA_HI);
+      px(g, -10 * z, -14 * z, 20 * z, 4 * z, PAL.PARKA_TRIM);
+      px(g, -9.5 * z, 10 * z, 19 * z, 3.5 * z, PAL.PARKA_TRIM);
+      g.restore();
+
+      const arms = [
+        { body: ragdoll.armL, sculptAng: 0.95 + patWave * 0.25, dx: isSculpting ? -4 * z : 0, dy: isSculpting ? -4 * z : 0 },
+        { body: ragdoll.armR, sculptAng: 0.75 + patWaveAlt * 0.22, dx: isSculpting ? -10 * z : 0, dy: isSculpting ? -2 * z : 0 }
+      ];
+      for (const aInfo of arms) {
+        const p = scr(aInfo.body);
+        g.save();
+        g.translate(p.x + aInfo.dx, p.y + aInfo.dy);
+        g.rotate(isSculpting ? aInfo.sculptAng : p.a);
+        px(g, -3.5 * z, -9 * z, 7 * z, 18 * z, PAL.PARKA_MAIN);
+        px(g, -4 * z, 6 * z, 8 * z, 3 * z, PAL.PARKA_TRIM);
+        g.restore();
+      }
+
+      const hScreen = scr(ragdoll.head);
+      g.save();
+      g.translate(hScreen.x, hScreen.y);
+      g.rotate(hScreen.a);
+      px(g, -7 * z, -7 * z, 14 * z, 14 * z, PAL.SKIN_HI);
+      px(g, -5 * z, -2 * z, 2 * z, 2.5 * z, '#141824');
+      px(g, -1 * z, -2 * z, 2 * z, 2.5 * z, '#141824');
+      g.restore();
+    }
+  }
+
+  if (!nulledItems.has('scarf')) {
+    for (const seg of ragdoll.scarfParts) {
+      const sp = scr(seg);
+      if (sp.x < -80 || sp.x > w + 80) continue;
+      g.save();
+      g.translate(sp.x, sp.y);
+      g.rotate(sp.a);
+      px(g, -6.5 * z, -3 * z, 13 * z, 6 * z, PAL.SCARF_MAIN);
+      px(g, -4 * z, -3 * z, 3 * z, 6 * z, PAL.SCARF_STRIPE);
+      g.restore();
+    }
+  }
+
+  if (!nulledItems.has('toque')) {
+    const tqScreen = scr(ragdoll.toque);
+    if (tqScreen.x > -80 && tqScreen.x < w + 80) {
+      g.save();
+      g.translate(tqScreen.x, tqScreen.y);
+      g.rotate(tqScreen.a);
+      px(g, -8 * z, -4 * z, 16 * z, 9 * z, PAL.TOQUE_MAIN);
+      px(g, -8 * z, -1 * z, 16 * z, 3 * z, PAL.TOQUE_STRIPE);
+      px(g, -3.5 * z, -9 * z, 7 * z, 5 * z, PAL.TOQUE_POM);
+      g.restore();
+    }
+  }
+
+  const mittInfos = [
+    { key: 'mittL', mitt: ragdoll.mittL, sx: isSculpting ? -8 * z - patWave * 3 * z : 0, sy: isSculpting ? -14 * z + patWaveAlt * 3 * z : 0 },
+    { key: 'mittR', mitt: ragdoll.mittR, sx: isSculpting ? -22 * z + patWaveAlt * 3 * z : 0, sy: isSculpting ? -11 * z - patWave * 3 * z : 0 }
+  ];
+  for (const mInfo of mittInfos) {
+    if (nulledItems.has(mInfo.key)) continue;
+    const mp = scr(mInfo.mitt);
+    if (mp.x < -80 || mp.x > w + 80) continue;
+    g.save();
+    g.translate(mp.x + mInfo.sx, mp.y + mInfo.sy);
+    g.rotate(mp.a);
+    px(g, -5 * z, -5 * z, 10 * z, 10 * z, PAL.MITT_MAIN);
+    px(g, -4 * z, -4 * z, 5 * z, 4 * z, PAL.MITT_HI);
+    g.restore();
+  }
+}
+
+function drawActiveProjectile(g, w, h, cObj) {
+  if (!snowballBody || snowballDispersed) return;
+  if (activeProjectileType === 'TOBOGGAN') {
+    drawCanadianaTobogganWorld(g, w, h, cObj);
+    return;
+  }
+
+  const z = cObj.zoom;
+  const bx = (snowballBody.position.x - cObj.x) * z + w * 0.5;
+  const by = (snowballBody.position.y - cObj.y) * z + h * 0.46;
+  const r = Math.max(3, snowRadius * z);
+  if (bx + r < -60 || bx - r > w + 60 || by - r > h + 60 || by + r < -60) return;
+
+  g.save();
+  g.translate(bx, by);
+  drawShadedPixelSphere(g, r, snowballBody.angle, (rad) => {
+    px(g, -0.42 * rad, -0.38 * rad, Math.max(2, rad * 0.2), Math.max(2, rad * 0.14), PAL.SNOW_HI);
+    px(g, 0.30 * rad, 0.24 * rad, Math.max(2, rad * 0.18), Math.max(2, rad * 0.14), PAL.SNOW_SHADE);
+  });
+  g.restore();
+}
+
+function drawBarnRevealWipe(g, pw, ph) {
+  if (gamePhase !== 'CUTSCENE' || barnWipeCoverEnd <= 0.001) return;
+
+  const edgePx = Math.floor(barnWipeCoverEnd * pw);
+  const ditherBandPx = Math.floor(0.14 * pw);
+  const solidBlackEndPx = Math.max(0, edgePx - ditherBandPx);
+
+  if (solidBlackEndPx > 0) {
+    px(g, 0, 0, solidBlackEndPx, ph, '#000000');
+  }
+
+  const cell = 2;
+  const startX = solidBlackEndPx;
+  const endX = Math.min(pw, edgePx + Math.floor(ditherBandPx * 0.35));
+  const totalBand = Math.max(1, endX - startX);
+
+  for (let x = startX; x < endX; x += cell) {
+    const progress = (x - startX) / totalBand;
+    for (let y = 0; y < ph; y += cell) {
+      const ix = Math.floor(x / cell);
+      const iy = Math.floor(y / cell);
+      const bayer = (((ix & 1) * 2 + (iy & 1)) + (((ix >> 1) & 1) * 2 + ((iy >> 1) & 1)) * 4) / 16;
+      const snowDrift = hash2D(ix + Math.floor(iy * 0.4), 77) * 0.35;
+      const threshold = bayer * 0.65 + snowDrift;
+
+      if (progress < threshold) {
+        px(g, x, y, cell, cell, '#000000');
+      } else if (progress < threshold + 0.16 && hash2D(ix, iy + 99) > 0.58) {
+        px(g, x, y, cell, cell, PAL.SNOW_HI);
+      }
+    }
+  }
+}
+
+function renderWorldView(g, w, h, cObj, nowMs, includeParticles = true) {
+  drawSkyAndParallaxSilhouettes(g, w, h, cObj);
+  drawDetailedMountainSlope(g, w, h, cObj, !includeParticles);
+  drawSummitCaveAndOverhangCliff(g, w, h, cObj);
+  drawValleyBackstopScenery(g, w, h, cObj);
+  drawSnesYeti(g, w, h, cObj);
+  drawActiveProjectile(g, w, h, cObj);
+  drawClassicSnowman(g, w, h, cObj);
+  drawEndMountainPerson(g, w, h, nowMs, cObj);
+  drawFlyingBirds(g, w, h, cObj);
+
+  if (includeParticles) {
+    const z = cObj.zoom;
+    for (const pt of particles) {
+      const pxX = (pt.x - cObj.x) * z + w * 0.5;
+      const pxY = (pt.y - cObj.y) * z + h * 0.46;
+      const sz = Math.max(2, pt.sz * z);
+      px(g, pxX - sz * 0.5, pxY - sz * 0.5, sz, sz, pt.col);
+    }
+  }
+}
+
+function renderMultiPipMicroViewports(nowMs) {
+  const pipActive = document.getElementById('subHudBar').classList.contains('pip-active');
+  if (!pipActive) return;
+
+  if (mainViewportTarget !== 'MOUNTAIN') {
+    const mg = mountainPipCtx;
+    const mw = mountainPipCanvas.width;
+    const mh = mountainPipCanvas.height;
+    mg.clearRect(0, 0, mw, mh);
+    const scaledMtnCam = {
+      x: mountainCam.x,
+      y: mountainCam.y,
+      zoom: mountainCam.zoom * 0.24
+    };
+    renderWorldView(mg, mw, mh, scaledMtnCam, nowMs, false);
+  }
+
+  const items = getTrackedItemMap();
+  for (const slot of PIP_SLOTS) {
+    const g = slot.ctx;
+    const mw = slot.canvas.width;
+    const mh = slot.canvas.height;
+    g.clearRect(0, 0, mw, mh);
+
+    if (nulledItems.has(slot.key)) {
+      px(g, 0, 0, mw, mh, '#08111f');
+      const twinkle = Math.floor(nowMs / 160) % 2 === 0;
+      px(g, mw * 0.5 - 3, mh * 0.5, 7, 1, twinkle ? '#ffffff' : '#8be8ff');
+      px(g, mw * 0.5, mh * 0.5 - 3, 1, 7, twinkle ? '#ffffff' : '#8be8ff');
+      continue;
+    }
+
+    if (slot.key === 'kickedItem' && snowballDispersed) {
+      const dispCam = { x: lastDispersedPos.x, y: lastDispersedPos.y, zoom: 0.72 };
+      renderWorldView(g, mw, mh, dispCam, nowMs, true);
+      continue;
+    }
+
+    const info = items[slot.key];
+    if (!info || !info.body) continue;
+
+    const itemZoom = slot.key === 'kickedItem' && activeProjectileType === 'SNOWBALL'
+      ? Math.max(0.32, slot.zoom * (TUNING.INITIAL_SNOW_RADIUS / Math.max(10, snowRadius * 0.45)))
+      : slot.zoom;
+
+    const microCam = {
+      x: info.body.position.x,
+      y: info.body.position.y,
+      zoom: itemZoom
+    };
+
+    renderWorldView(g, mw, mh, microCam, nowMs, false);
+  }
+}
+
+function getMainScreenCamera() {
+  if (mainViewportTarget === 'MOUNTAIN' || gamePhase === 'CUTSCENE') {
+    return mountainCam;
+  }
+
+  if (mainViewportTarget === 'kickedItem' && snowballDispersed) {
+    return { x: lastDispersedPos.x, y: lastDispersedPos.y - 18, zoom: 0.85 };
+  }
+
+  const items = getTrackedItemMap();
+  const info = items[mainViewportTarget];
+  const slot = PIP_SLOTS.find((s) => s.key === mainViewportTarget);
+  if (info && info.body) {
+    const z = slot ? Math.max(0.75, slot.zoom * 1.15) : 0.95;
+    return {
+      x: info.body.position.x,
+      y: info.body.position.y - 16,
+      zoom: z
+    };
+  }
+  return mountainCam;
+}
+
+function renderFrame(nowMs) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+
+  if (canvas.width !== Math.floor(vw * dpr) || canvas.height !== Math.floor(vh * dpr)) {
+    canvas.width = Math.floor(vw * dpr);
+    canvas.height = Math.floor(vh * dpr);
+  }
+
+  const pw = Math.max(200, Math.floor(vw / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(vh / PIXEL_SCALE));
+  if (snesBuf.width !== pw || snesBuf.height !== ph) {
+    snesBuf.width = pw;
+    snesBuf.height = ph;
+  }
+
+  const shX = shakeAmount > 0 ? (Math.random() - 0.5) * shakeAmount * 2 : 0;
+  const shY = shakeAmount > 0 ? (Math.random() - 0.5) * shakeAmount * 2 : 0;
+
+  const activeMainCam = getMainScreenCamera();
+
+  sCtx.save();
+  sCtx.translate(shX / PIXEL_SCALE, shY / PIXEL_SCALE);
+
+  renderWorldView(sCtx, pw, ph, activeMainCam, nowMs, true);
+
+  for (const fl of snowFlakes) {
+    px(sCtx, fl.x * pw, fl.y * ph, fl.sz, fl.sz, PAL.SNOW_HI);
+  }
+
+  drawBarnRevealWipe(sCtx, pw, ph);
+
+  sCtx.restore();
+
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(snesBuf, 0, 0, pw, ph, 0, 0, canvas.width, canvas.height);
+  ctx.restore();
+
+  renderMultiPipMicroViewports(nowMs);
+}
+
+// ============================================================================
+// MAIN GAME LOOP
+// ============================================================================
+let lastTime = performance.now();
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  updateSimulation(dt);
+  renderFrame(now);
+
+  requestAnimationFrame(loop);
+}
+
+buildMountainCourse();
+resetRun(true);
+requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
