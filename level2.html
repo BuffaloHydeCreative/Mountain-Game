@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>MT. FUJI: VOLCANIC CRATER — Level 1 (level1.html)</title>
+<title>MT. FUJI: VOLCANIC CRATER — Level 1</title>
 <style>
   :root {
     --bg-void: #12081c;
@@ -469,7 +469,6 @@
     border-bottom: 2px solid #12081a;
   }
 
-  /* Sakura Pink -> Coral -> Gold -> Imperial Violet Power Pips */
   .pixel-pip.lit-sakura-1 {
     background: #ff9ec4;
     border-top-color: #ffe3ee;
@@ -590,7 +589,6 @@
 <div id="viewport">
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Right-Aligned HUD Wrapper with Controls Locked Just Left of Top Bar -->
   <div id="topHud" class="top-hud-wrapper cutscene-hide">
     <div class="top-bar-row">
       <div id="topLeftControls" class="top-control-cluster">
@@ -634,6 +632,10 @@
           <span id="hudAngle" class="metric-val">22°</span>
         </div>
         <div class="metric">
+          <span class="metric-lbl">SIZE</span>
+          <span id="hudSize" class="metric-val">ACORN</span>
+        </div>
+        <div class="metric">
           <span class="metric-lbl">SPEED</span>
           <span id="hudSpeed" class="metric-val">0.0 mph</span>
         </div>
@@ -649,7 +651,6 @@
     </div>
 
     <div id="subHudBar" class="sub-hud-bar">
-      <!-- Group 1: BRONZE GONG & TORII GATE -->
       <div class="sub-group">
         <div class="sub-tag-col">
           <span class="sub-tag">SHRINE</span>
@@ -667,7 +668,6 @@
         </div>
       </div>
 
-      <!-- Group 2: ZEN MONK & OBJECTS -->
       <div class="sub-group">
         <div class="sub-tag-col">
           <span class="sub-tag">MONK &amp; ITEM</span>
@@ -687,7 +687,6 @@
     </div>
   </div>
 
-  <!-- Mt. Fuji Level Checklist Pop-up Box -->
   <div id="checklistPopover" class="checklist-popover">
     <div class="chk-header">
       <span>MT. FUJI (LEVEL 1) CHECKLIST</span>
@@ -757,13 +756,11 @@
 // MT. FUJI (LEVEL 1) PHYSICS, HOT SPRING MACAQUE, ACORN/KOI & TORII CONSTANTS
 // ============================================================================
 const TUNING = {
-  // Single Slow Sakura-Dither Barn-Reveal Transition
   INTRO_BLACK_PAUSE_SEC: 0.40,
   INTRO_BARN_WIPE_SEC: 4.80,
   INTRO_TOP_HOLD_SEC: 1.05,
   INTRO_SUMMIT_ZOOM_SEC: 1.25,
 
-  // World Gravity & Concave Stratovolcano Dimensions
   GRAVITY_Y: 1.42,
   CLIFF_LIP_X: 340,
   CLIFF_TOP_Y: 210,
@@ -775,23 +772,20 @@ const TUNING = {
   PIXELS_PER_FOOT: 7.5,
   PIXELS_PER_METER: 16.0,
 
-  // Base Camp Shrine Landmarks (Torii Gate -> Hanging Bronze Gong -> Meditating Zen Monk -> Sakura Backstop)
-  TORII_OFFSET_ON_FLAT: 460,      // Vermilion Torii Gate positioned right in front of the target zone
-  GONG_OFFSET_FROM_TORII: 145,    // Hanging Bronze Gong directly behind the Torii Gate opening
-  MONK_OFFSET_FROM_GONG: 130,     // Meditating Zen Monk sitting cross-legged behind the Gong
-  SAKURA_GROVE_OFFSET: 240,       // Sakura trees & mossy basalt rocks catching projectiles
+  TORII_OFFSET_ON_FLAT: 460,
+  GONG_OFFSET_FROM_TORII: 145,
+  MONK_OFFSET_FROM_GONG: 130,
+  SAKURA_GROVE_OFFSET: 240,
   OPPOSITE_SLOPE_RISE_PX: 1220,
   OPPOSITE_SLOPE_SPAN_PX: 1180,
 
-  // Two-Tap Macaque Toss Controls (Tap 1 = Power, Tap 2 = Angle, B = Toggle Acorn / Live Koi)
   POWER_RAISE_SPEED: 0.56,
-  ANGLE_SWEEP_SPEED: 68,          // Oscillating angle meter (8°–52°) locked on Tap 2
+  ANGLE_SWEEP_SPEED: 68,
   ANGLE_MIN_DEG: 8,
   ANGLE_MAX_DEG: 52,
   MIN_TOSS_SPEED: 11.5,
   MAX_TOSS_SPEED: 34.5,
 
-  // Projectile 1: GIANT ACORN (Fixed-size rounded brown oval nut with dark textured cap; heavy, low bounce, wobbles on steep launches)
   ACORN_RX: 15,
   ACORN_RY: 11.5,
   ACORN_MASS: 12.5,
@@ -799,7 +793,6 @@ const TUNING = {
   ACORN_FRICTION: 0.0012,
   ACORN_TOSS_MULT: 1.0,
 
-  // Projectile 2: LIVE KOI FISH (Orange-and-white sleek curved body, animated tail wiggle, periodic upward/forward flop impulses on ground!)
   KOI_LENGTH: 26,
   KOI_HEIGHT: 10,
   KOI_MASS: 3.8,
@@ -810,17 +803,14 @@ const TUNING = {
   KOI_FLOP_IMPULSE_Y: -7.6,
   KOI_FLOP_IMPULSE_X: 3.4,
 
-  // Shared Downhill Controls & Slow-Motion
   DOWNHILL_SPIN_ACCEL: 0.018,
   SLOWMO_START_FRACTION: 0.80,
   SLOWMO_APPROACH_SCALE: 0.35,
   SLOWMO_SHRINE_SCALE: 0.22,
   SLOWMO_SMOOTH_RATE: 8.5,
 
-  // Zen Monk Non-Ragdoll Startle Reaction & Auto-Restart Timer
-  MONK_ALERT_HOLD_SEC: 2.35,      // Emits shockwave, pops ! alert, tilts head toward Mt. Fuji summit, then restarts
+  MONK_ALERT_HOLD_SEC: 2.35,
 
-  // Camera Zoom & Tracking
   CAMERA_LERP_BALL: 0.13,
   CAMERA_LERP_SHRINE: 0.14,
   CAMERA_LERP_WIDESHOT: 0.09,
@@ -863,6 +853,14 @@ const ChiptuneAudio = (() => {
     return buffer;
   }
 
+  function createBiquad(aCtx, type, freq, q) {
+    const f = aCtx.createBiquadFilter();
+    f.type = type;
+    f.frequency.value = freq;
+    f.Q.value = q;
+    return f;
+  }
+
   function ensureStarted() {
     if (initialized) {
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
@@ -875,10 +873,7 @@ const ChiptuneAudio = (() => {
     initialized = true;
     noiseBuffer = createNoiseBuffer(audioCtx);
 
-    globalFilter = audioCtx.createBiquadFilter();
-    globalFilter.type = 'lowpass';
-    globalFilter.frequency.value = 14000;
-    globalFilter.Q.value = 1.2;
+    globalFilter = createBiquad(audioCtx, 'lowpass', 14000, 1.2);
 
     lfoOsc = audioCtx.createOscillator();
     lfoOsc.type = 'sine';
@@ -896,16 +891,11 @@ const ChiptuneAudio = (() => {
     globalFilter.connect(masterGain);
     masterGain.connect(audioCtx.destination);
 
-    // 1. Ambient Mt. Fuji Dawn Breeze & Hot Spring Steam
     const windSrc = audioCtx.createBufferSource();
     windSrc.buffer = noiseBuffer;
     windSrc.loop = true;
 
-    windFilter = audioCtx.createBiquadFilter();
-    windFilter.type = 'bandpass';
-    windFilter.frequency.value = 520;
-    windFilter.Q.value = 2.4;
-
+    windFilter = createBiquad(audioCtx, 'bandpass', 520, 2.4);
     windGain = audioCtx.createGain();
     windGain.gain.value = 0.05;
 
@@ -914,16 +904,11 @@ const ChiptuneAudio = (() => {
     windGain.connect(globalFilter);
     windSrc.start();
 
-    // 2. Volcanic Ash / Snow Rolling Rumble
     const surfSrc = audioCtx.createBufferSource();
     surfSrc.buffer = noiseBuffer;
     surfSrc.loop = true;
 
-    surfaceFilter = audioCtx.createBiquadFilter();
-    surfaceFilter.type = 'lowpass';
-    surfaceFilter.frequency.value = 340;
-    surfaceFilter.Q.value = 1.5;
-
+    surfaceFilter = createBiquad(audioCtx, 'lowpass', 340, 1.5);
     surfaceGain = audioCtx.createGain();
     surfaceGain.gain.value = 0.0;
 
@@ -999,10 +984,7 @@ const ChiptuneAudio = (() => {
     const t0 = audioCtx.currentTime + delay;
     const src = audioCtx.createBufferSource();
     src.buffer = noiseBuffer;
-    const flt = audioCtx.createBiquadFilter();
-    flt.type = filterType;
-    flt.frequency.setValueAtTime(freq, t0);
-    flt.Q.setValueAtTime(q, t0);
+    const flt = createBiquad(audioCtx, filterType, freq, q);
 
     const g = audioCtx.createGain();
     g.gain.setValueAtTime(vol, t0);
@@ -1026,7 +1008,6 @@ const ChiptuneAudio = (() => {
     },
     playMacaqueRise: () => {
       ensureStarted();
-      // Splash + monkey chatter chirp
       playNoiseBurst('bandpass', 1100, 1.4, 0.16, 0.18);
       playTone('square', 587.33, 880, 0.07, 0.14, 0.02);
       playTone('square', 783.99, 1046.5, 0.06, 0.12, 0.09);
@@ -1039,7 +1020,6 @@ const ChiptuneAudio = (() => {
     },
     playKoiFlop: () => {
       ensureStarted();
-      // Wet bouncy chiptune fish flop
       playTone('triangle', 240, 490, 0.09, 0.18);
       playNoiseBurst('bandpass', 1500, 2.2, 0.08, 0.14);
     },
@@ -1051,7 +1031,6 @@ const ChiptuneAudio = (() => {
     },
     playBronzeGong: () => {
       ensureStarted();
-      // Deep, shimmering 16-bit SNES bronze temple gong resonance!
       playTone('triangle', 130.81, 128.0, 1.35, 0.42);
       playTone('sine', 261.63, 258.0, 1.25, 0.28);
       playTone('square', 392.00, 388.0, 0.85, 0.14);
@@ -1060,7 +1039,6 @@ const ChiptuneAudio = (() => {
     },
     playMonkStartle: () => {
       ensureStarted();
-      // Crisp SNES "!" alert chime + zen shockwave pulse
       playTone('square', 880, 1318.5, 0.08, 0.18, 0.0);
       playTone('square', 1318.5, 1760, 0.14, 0.18, 0.07);
       playTone('triangle', 220, 440, 0.22, 0.20, 0.0);
@@ -1072,7 +1050,6 @@ const ChiptuneAudio = (() => {
     },
     playGoalChime: () => {
       ensureStarted();
-      // Japanese Yo-scale celebratory arpeggio (D - E - G - A - D)
       playTone('square', 587.33, 587.33, 0.08, 0.14, 0.00);
       playTone('square', 659.25, 659.25, 0.08, 0.14, 0.07);
       playTone('square', 783.99, 783.99, 0.08, 0.14, 0.14);
@@ -1108,7 +1085,7 @@ function drawAudioIcon() {
 // ============================================================================
 // MATTER.JS & 16/32-BIT SNES PIXEL ENGINE SETUP
 // ============================================================================
-const { Engine, World, Bodies, Body, Constraint, Events, Composite } = Matter;
+const { Engine, World, Bodies, Body, Events, Composite } = Matter;
 
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
@@ -1124,14 +1101,12 @@ const sCtx = snesBuf.getContext('2d');
 sCtx.imageSmoothingEnabled = false;
 
 const PAL = {
-  // Crisp Dawn Horizon Sky (Deep violet-indigo top -> warm coral-pink & gold horizon)
   SKY_TOP: '#181030',
   SKY_UPPER: '#361d4f',
   SKY_MID: '#753363',
   SKY_CORAL: '#d4626e',
   SKY_GOLD: '#f7b977',
 
-  // Distant Mt. Fuji & Foothills Parallax
   FUJI_SHADOW: '#221a3b',
   FUJI_BASALT: '#342954',
   FUJI_SNOW_SHADE: '#c9c4e0',
@@ -1139,7 +1114,6 @@ const PAL = {
   FOOTHILL_DARK: '#1b142e',
   FOOTHILL_MID: '#2a2045',
 
-  // Snow-to-Ash Concave Cone Terrain Palette
   SNOW_HI: '#ffffff',
   SNOW_LIGHT: '#f2e9f7',
   SNOW_MID: '#d0c5de',
@@ -1149,13 +1123,11 @@ const PAL = {
   ASH_DARK: '#292430',
   BASALT_VOID: '#14101a',
 
-  // Crater Hot Spring (Onsen)
   ONSEN_STEAM: 'rgba(255, 245, 250, 0.55)',
   ONSEN_WATER_HI: '#7ef9ff',
   ONSEN_WATER_MID: '#2ec4d6',
   ONSEN_WATER_DEEP: '#17758a',
 
-  // Japanese Macaque (Snow Monkey)
   MACAQUE_FUR_HI: '#c9b39b',
   MACAQUE_FUR_MID: '#9c836b',
   MACAQUE_FUR_DARK: '#665240',
@@ -1163,7 +1135,6 @@ const PAL = {
   MACAQUE_TOWEL: '#ffffff',
   MACAQUE_TOWEL_SHADE: '#d0d9e6',
 
-  // Giant Acorn
   ACORN_CAP_DARK: '#2e1a0c',
   ACORN_CAP_MID: '#4f3119',
   ACORN_CAP_HI: '#754c29',
@@ -1171,13 +1142,11 @@ const PAL = {
   ACORN_NUT_MAIN: '#a85d1d',
   ACORN_NUT_SHADE: '#6e370c',
 
-  // Live Koi Fish
   KOI_WHITE: '#fffaf5',
   KOI_ORANGE: '#ff5e1a',
   KOI_GOLD: '#ffae2b',
   KOI_FIN: '#ffd4b8',
 
-  // Vermilion Torii Gate & Hanging Bronze Gong
   TORII_RED_HI: '#ff4d3d',
   TORII_RED_MAIN: '#d9261c',
   TORII_RED_DARK: '#8c110b',
@@ -1187,7 +1156,6 @@ const PAL = {
   GONG_BRONZE_DARK: '#8a5811',
   GONG_FRAME: '#4a2c16',
 
-  // Meditating Zen Monk & Kasa Hat
   SAFFRON_HI: '#ffae38',
   SAFFRON_MAIN: '#e07a16',
   SAFFRON_SHADE: '#964708',
@@ -1197,14 +1165,14 @@ const PAL = {
   SKIN_HI: '#ffdbb8',
   SKIN_SHADE: '#d99f75',
 
-  // Sakura Cherry Blossom Trees & Mossy Basalt Rocks
   SAKURA_HI: '#ffd6e7',
   SAKURA_MID: '#ff94be',
   SAKURA_DEEP: '#d9578b',
   SAKURA_TRUNK: '#3d2326',
   MOSS_HI: '#6bbf59',
   MOSS_DARK: '#366e2c',
-  CHARCOAL: '#181c26'
+  CHARCOAL: '#181c26',
+  GOLD: '#ffd166'
 };
 
 (function drawPixelButtonIcons() {
@@ -1340,13 +1308,12 @@ let gamePhase = 'CUTSCENE';
 let cutsceneElapsed = 0;
 let barnWipeCoverEnd = 1.0;
 
-let activeProjectileType = 'ACORN'; // 'ACORN' | 'KOI'
+let activeProjectileType = 'ACORN';
 let wideViewMode = false;
 
 let menuModalOpen = false;
 let menuSelectionIndex = 1;
 
-// Mt. Fuji 3-Goal Level Checklist State
 const levelChecklist = {
   gongRungUnderTorii: false,
   sakuraBlossomsDisrupted: false,
@@ -1354,16 +1321,11 @@ const levelChecklist = {
 };
 let checklistOpen = false;
 
-// Two-Tap Macaque Toss State:
-// powerTapStep = 0 (soaking in hot spring, waiting Tap 1)
-// powerTapStep = 1 (rises from water & raises Power bar; Tap 2 locks Power & starts Angle sweep?
-// Per specification table: "Rises from the water on Tap 1 (Power) and carelessly flicks/tosses the item over the crater rim on Tap 2 (Angle).")
-// So Tap 1 initiates rise + raising Power bar, while Angle oscillates smoothly so Tap 2 locks both Power & Angle and flicks!
 let powerTapStep = 0;
 let raisingPower = 0;
 let oscillatingAngleDeg = 22;
 let angleSweepDir = 1;
-let macaqueRiseFrac = 0;      // 0 = soaking neck-deep in hot spring, 1 = risen upright to toss
+let macaqueRiseFrac = 0;
 let macaqueFlickTimer = 0;
 
 let projectileBody = null;
@@ -1372,14 +1334,14 @@ let prevProjX = 0;
 let onGroundFrames = 0;
 let koiFlopTimer = 0;
 let slowMoScale = 1.0;
+let simTimeScale = 1.0;
 
-// Shrine Entities
-let toriiGate = null;       // { x, groundY, crossbeamBody, clearanceTopY, blockedCount }
-let bronzeGong = null;      // { x, groundY, discBody, swingAngle, swingVel, rung, rings: [] }
-let zenMonk = null;         // { x, groundY, headTilt, startled, alertTimer, shockwaves: [], kasaPopY, kasaPopVy }
-let shrineScenery = [];     // Sakura Cherry Blossom trees & Mossy Basalt rocks
-let sakuraPetals = [];      // Falling & burst pink cherry blossom petals
-let steamPuffs = [];        // Rising steam from crater hot spring
+let toriiGate = null;
+let bronzeGong = null;
+let zenMonk = null;
+let shrineScenery = [];
+let sakuraPetals = [];
+let steamPuffs = [];
 let dustParticles = [];
 
 let maxSlopeDistMeters = 0;
@@ -1397,7 +1359,7 @@ const mountainCam = {
 const keys = { left: false, right: false };
 
 // ============================================================================
-// CONCAVE STRATOVOLCANO SLOPE PROFILE (STEEP SNOW SUMMIT -> VOLCANIC ASH BASE)
+// CONCAVE STRATOVOLCANO SLOPE PROFILE
 // ============================================================================
 function getFlatFloorY() {
   return TUNING.SLOPE_ORIGIN_Y + TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOPE_GRADE;
@@ -1419,7 +1381,6 @@ function getSlopeElevation(x) {
 
   if (rel <= TUNING.MOUNTAIN_SLOPE_LENGTH) {
     const t = rel / TUNING.MOUNTAIN_SLOPE_LENGTH;
-    // Authentic Mt. Fuji concave catenary silhouette: steeper near the snow rim, sweeping gracefully into volcanic ash flats!
     const concaveCurve = Math.pow(t, 0.84);
     const totalDrop = TUNING.MOUNTAIN_SLOPE_LENGTH * TUNING.SLOPE_GRADE;
     const subtleVolcanicRidges =
@@ -1530,11 +1491,7 @@ function buildScenicLayers(rng) {
 }
 
 // ============================================================================
-// BASE CAMP SHRINE PROPS:
-// 1) VERMILION TORII GATE (blocks high shots on top crossbeam; low/medium shots thread gap!)
-// 2) HANGING BRONZE GONG (emits resonant chime + expanding golden soundwave ring!)
-// 3) MEDITATING ZEN MONK (non-ragdoll startle: shockwave ring, ! alert, looks up at Mt. Fuji, resets!)
-// 4) SAKURA CHERRY BLOSSOM TREES & MOSSY BASALT ROCKS
+// BASE CAMP SHRINE PROPS (TORII GATE, BRONZE GONG, ZEN MONK & SAKURA GROVE)
 // ============================================================================
 function spawnMtFujiShrineProps() {
   if (toriiGate && toriiGate.crossbeamBody) World.remove(engine.world, toriiGate.crossbeamBody);
@@ -1545,11 +1502,9 @@ function spawnMtFujiShrineProps() {
 
   const flatY = getFlatFloorY();
 
-  // 1. Vermilion Torii Gate (Open ground-level portal gap of 54px; solid top Kasagi crossbeam above!)
-  // High shots strike the overhanging top crossbeam and are blocked; low/medium shots thread cleanly underneath!
   const gateHeight = 96;
   const gapClearance = 54;
-  const beamThick = gateHeight - gapClearance; // 42px upper crossbeam block
+  const beamThick = gateHeight - gapClearance;
   const beamCenterY = flatY - gapClearance - beamThick * 0.5;
 
   const crossbeamBody = Bodies.rectangle(TORII_X, beamCenterY, 34, beamThick, {
@@ -1568,12 +1523,11 @@ function spawnMtFujiShrineProps() {
     blocked: false
   };
 
-  // 2. Hanging Bronze Gong suspended on a wooden frame directly behind the Torii Gate opening
   const gongCenterY = flatY - 34;
   const gongRadius = 18;
   const discBody = Bodies.circle(GONG_X, gongCenterY, gongRadius, {
     isStatic: true,
-    isSensor: true, // Lets projectile pass through/strike cleanly while triggering gong swing & chime
+    isSensor: true,
     label: 'bronzeGong'
   });
   World.add(engine.world, discBody);
@@ -1587,10 +1541,9 @@ function spawnMtFujiShrineProps() {
     swingAngle: 0,
     swingVel: 0,
     rung: false,
-    rings: [] // Expanding golden soundwave rings
+    rings: []
   };
 
-  // 3. Meditating Zen Monk (Saffron robes, detachable conical Kasa straw hat, smooth blank face, non-ragdoll startle!)
   const monkSensor = Bodies.rectangle(MONK_X, flatY - 26, 26, 48, {
     isStatic: true,
     isSensor: true,
@@ -1604,14 +1557,13 @@ function spawnMtFujiShrineProps() {
     sensorBody: monkSensor,
     startled: false,
     alertTimer: 0,
-    headTilt: 0,          // Tilts upward toward Mt. Fuji summit when startled
-    kasaOffsetY: 0,       // Conical straw hat (kasa) pops up slightly & tilts on startle
+    headTilt: 0,
+    kasaOffsetY: 0,
     kasaVelY: 0,
     kasaAngle: 0,
-    shockwaves: []        // Clear bouncing shockwave rings around his body
+    shockwaves: []
   };
 
-  // 4. Sakura Cherry Blossom Trees & Mossy Basalt Rocks (Natural Backstop)
   const basaltSpecs = [
     { x: MONK_X + 95,  w: 36, h: 28, r: 9 },
     { x: MONK_X + 125, w: 28, h: 22, r: 7 }
@@ -1635,7 +1587,6 @@ function spawnMtFujiShrineProps() {
     });
   }
 
-  // 11 Sakura Trees along the shrine grove & opposite foothills
   const sakuraPositions = [
     MONK_X + 165,
     OPPOSITE_SLOPE_START_X + 85,
@@ -1685,11 +1636,9 @@ function triggerGongRing(impactSpeed = 18) {
   shakeAmount = Math.max(shakeAmount, 10);
   document.getElementById('hudGongStatus').textContent = 'RESONATING';
 
-  // Emit expanding golden soundwave rings from the bronze gong
   bronzeGong.rings.push({ r: 14, maxR: 260, alpha: 1.0, speed: 240 });
   bronzeGong.rings.push({ r: 6,  maxR: 210, alpha: 0.85, speed: 185 });
 
-  // Ringing the Gong also triggers the Zen Monk's non-ragdoll startle reaction!
   triggerZenMonkStartle();
 
   if (firstRing) {
@@ -1701,13 +1650,12 @@ function triggerZenMonkStartle() {
   if (!zenMonk || zenMonk.startled) return;
   zenMonk.startled = true;
   zenMonk.alertTimer = 0;
-  zenMonk.kasaVelY = -5.8; // Conical kasa hat pops upward off his head!
+  zenMonk.kasaVelY = -5.8;
 
   ChiptuneAudio.playMonkStartle();
   document.getElementById('hudMonkState').textContent = 'ALERT (!)';
   document.getElementById('hudKasaState').textContent = 'STARTLED';
 
-  // Emit clear bouncing shockwave ring around the Zen Monk's body
   zenMonk.shockwaves.push({ r: 10, maxR: 135, alpha: 1.0, speed: 210 });
   zenMonk.shockwaves.push({ r: 4,  maxR: 105, alpha: 0.85, speed: 155 });
 
@@ -1817,12 +1765,10 @@ function spawnProjectileAtCraterRim() {
     projHalfHeight = TUNING.ACORN_RY;
     const startY = TUNING.CLIFF_TOP_Y - projHalfHeight;
 
-    // Rounded brown oval nut with flat cap (14-vertex sculpted acorn polygon, fixed size!)
     const verts = [];
     const sides = 14;
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2;
-      // Slightly flattened left/cap side, tapered right nut tip
       const capFlatten = Math.cos(a) < -0.45 ? 0.86 : 1.0;
       verts.push({
         x: Math.cos(a) * TUNING.ACORN_RX * capFlatten,
@@ -1845,6 +1791,8 @@ function spawnProjectileAtCraterRim() {
   prevProjX = startX;
   document.getElementById('hudObjectType').textContent =
     activeProjectileType === 'KOI' ? 'LIVE KOI' : 'GIANT ACORN';
+  document.getElementById('hudSize').textContent =
+    activeProjectileType === 'KOI' ? 'KOI' : 'ACORN';
   renderItemBoxIcon();
 }
 
@@ -1853,6 +1801,7 @@ function resetRun(playIntroCutscene = false) {
   maxSlopeDistMeters = 0;
   mainViewportTarget = 'MOUNTAIN';
   slowMoScale = 1.0;
+  simTimeScale = 1.0;
   engine.timing.timeScale = 1.0;
 
   document.getElementById('subHudBar').classList.remove('pip-active');
@@ -1904,6 +1853,86 @@ function resetRun(playIntroCutscene = false) {
   syncSwappablePipClasses();
   evaluateMtFujiChecklist();
   updatePowerBarUI();
+}
+
+// ============================================================================
+// WORLD CONSTRUCTION
+// ============================================================================
+function buildMountainCourse() {
+  Composite.clear(engine.world, false);
+  terrainPts = [];
+  dustParticles = [];
+  shrineScenery = [];
+  maxSlopeDistMeters = 0;
+
+  const rng = createRng(20261129);
+
+  const summitBackWall = Bodies.rectangle(
+    TUNING.CLIFF_LIP_X - 310,
+    TUNING.CLIFF_TOP_Y - 220,
+    120,
+    1100,
+    { isStatic: true, friction: 0.0, restitution: 0.0, label: 'cliffWall' }
+  );
+  World.add(engine.world, summitBackWall);
+
+  const craterDeck = Bodies.rectangle(
+    TUNING.CLIFF_LIP_X - 130,
+    TUNING.CLIFF_TOP_Y + 24,
+    260,
+    48,
+    { isStatic: true, friction: 0.0, restitution: 0.0, label: 'snowGround' }
+  );
+  World.add(engine.world, craterDeck);
+
+  let prevX = TUNING.SLOPE_ORIGIN_X;
+  let prevY = getSlopeElevation(prevX);
+  terrainPts.push({ x: prevX, y: prevY });
+
+  let x = prevX;
+  while (x < COURSE_END_X) {
+    x = Math.min(COURSE_END_X, x + TUNING.TERRAIN_STEP);
+    const y = getSlopeElevation(x);
+    terrainPts.push({ x, y });
+
+    const dx = x - prevX;
+    const dy = y - prevY;
+    const len = Math.hypot(dx, dy);
+    const angle = Math.atan2(dy, dx);
+    const midX = (prevX + x) * 0.5;
+    const midY = (prevY + y) * 0.5;
+
+    const ashFrac = getSlopeFraction(midX);
+    const isFlatOrOpposite = x >= FLAT_START_X;
+    const slabH = 340;
+    const nx = -Math.sin(angle);
+    const ny = Math.cos(angle);
+
+    const segFriction = isFlatOrOpposite ? 0.24 : 0.002 + ashFrac * 0.018;
+
+    const seg = Bodies.rectangle(
+      midX + nx * (slabH * 0.5),
+      midY + ny * (slabH * 0.5),
+      len + 14,
+      slabH,
+      {
+        isStatic: true,
+        angle,
+        friction: segFriction,
+        frictionStatic: segFriction * 1.4,
+        restitution: 0.05,
+        slop: 0.005,
+        label: x >= OPPOSITE_SLOPE_START_X ? 'oppositeSlope' : 'snowGround'
+      }
+    );
+    World.add(engine.world, seg);
+
+    prevX = x;
+    prevY = y;
+  }
+
+  buildScenicLayers(rng);
+  spawnMtFujiShrineProps();
 }
 
 // ============================================================================
@@ -1992,13 +2021,11 @@ function handleButtonA() {
   if (gamePhase !== 'AIM' || !projectileBody) return;
 
   if (powerTapStep === 0) {
-    // Tap 1: Macaque rises from steaming crater hot spring and initiates raising power meter!
     powerTapStep = 1;
     raisingPower = 0.04;
     ChiptuneAudio.playMacaqueRise();
     updatePowerBarUI();
   } else if (powerTapStep === 1) {
-    // Tap 2: Locks Power & Angle and carelessly flicks/tosses the item over the crater rim!
     tossProjectileOverCraterRim(Math.max(0.10, raisingPower), oscillatingAngleDeg);
   }
 }
@@ -2044,7 +2071,6 @@ function tossProjectileOverCraterRim(lockedPower, lockedAngleDeg) {
     Body.setAngle(projectileBody, -rad * 0.6);
     Body.setAngularVelocity(projectileBody, 0.08);
   } else {
-    // Steep tosses impart noticeable wobble to the Giant Acorn!
     const steepWobble = lockedAngleDeg > 34 ? 0.34 : 0.14;
     Body.setAngularVelocity(projectileBody, steepWobble);
   }
@@ -2103,7 +2129,6 @@ Events.on(engine, 'collisionStart', (event) => {
     const other = a === projectileBody ? b : a;
     const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
 
-    // 1. High shot blocked by Vermilion Torii Gate top crossbeam!
     if (other.label === 'toriiCrossbeam') {
       toriiGate.blocked = true;
       document.getElementById('hudToriiStatus').textContent = 'BLOCKED!';
@@ -2112,17 +2137,14 @@ Events.on(engine, 'collisionStart', (event) => {
       spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 12, 4.5);
     }
 
-    // 2. Threaded under Torii Gate & struck Hanging Bronze Gong!
     if (other.label === 'bronzeGong') {
       triggerGongRing(spd);
     }
 
-    // 3. Direct contact with Meditating Zen Monk -> Non-ragdoll startle!
     if (other.label === 'zenMonk') {
       triggerZenMonkStartle();
     }
 
-    // 4. Sakura Cherry Blossom Tree backstop -> Pink petal burst!
     if (other.label === 'sakuraTree') {
       const treeObj = shrineScenery.find((s) => s.body === other);
       if (treeObj) burstSakuraTree(treeObj);
@@ -2231,6 +2253,67 @@ window.addEventListener('pointerdown', () => {
   ChiptuneAudio.ensureStarted();
 }, { once: true });
 
+function syncViewToggleUI() {
+  const btn = document.getElementById('btnViewToggle');
+  const lbl = document.getElementById('viewToggleLabel');
+  btn.classList.toggle('wide-on', wideViewMode);
+  lbl.textContent = wideViewMode ? 'WIDE' : 'LOCK';
+  syncSwappablePipClasses();
+}
+
+function toggleGlobalViewMode() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  wideViewMode = !wideViewMode;
+  syncViewToggleUI();
+}
+
+function toggleChecklistPopover() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  checklistOpen = !checklistOpen;
+  document.getElementById('checklistPopover').classList.toggle('open', checklistOpen);
+}
+
+function openMenuModal() {
+  if (gamePhase === 'CUTSCENE') return;
+  ChiptuneAudio.playUiBlip(true);
+  menuModalOpen = true;
+  menuSelectionIndex = 1;
+  syncMenuModalSelection();
+  document.getElementById('menuModal').classList.add('open');
+}
+
+function closeMenuModal() {
+  ChiptuneAudio.playUiBlip(false);
+  menuModalOpen = false;
+  document.getElementById('menuModal').classList.remove('open');
+}
+
+function syncMenuModalSelection() {
+  const yesBtn = document.getElementById('choiceYes');
+  const noBtn = document.getElementById('choiceNo');
+  const curYes = document.getElementById('cursorYes');
+  const curNo = document.getElementById('cursorNo');
+
+  yesBtn.classList.toggle('selected', menuSelectionIndex === 0);
+  noBtn.classList.toggle('selected', menuSelectionIndex === 1);
+  curYes.textContent = menuSelectionIndex === 0 ? '▶' : '\u00A0';
+  curNo.textContent = menuSelectionIndex === 1 ? '▶' : '\u00A0';
+}
+
+function confirmMenuModalSelection() {
+  ChiptuneAudio.playUiBlip(true);
+  if (menuSelectionIndex === 0) {
+    window.location.href = 'index.html';
+  } else {
+    closeMenuModal();
+  }
+}
+
+window.openMenuModal = openMenuModal;
+window.closeMenuModal = closeMenuModal;
+
 document.getElementById('btnMenu').addEventListener('click', openMenuModal);
 document.getElementById('btnReset').addEventListener('click', () => {
   ChiptuneAudio.playUiBlip(false);
@@ -2257,7 +2340,6 @@ document.getElementById('choiceNo').addEventListener('click', () => {
 let steamSpawnAccum = 0;
 
 function updateAmbientAndShrineEffects(dt) {
-  // Crater Hot Spring rising steam puffs
   steamSpawnAccum += dt;
   if (steamSpawnAccum >= 0.22) {
     steamSpawnAccum = 0;
@@ -2281,7 +2363,6 @@ function updateAmbientAndShrineEffects(dt) {
     if (st.life <= 0) steamPuffs.splice(i, 1);
   }
 
-  // Drifting cherry blossom petals
   for (const pt of sakuraPetals) {
     pt.y += pt.vy * dt;
     pt.x += (pt.vx + Math.sin(pt.swayPhase) * 0.04) * dt;
@@ -2291,7 +2372,6 @@ function updateAmbientAndShrineEffects(dt) {
     if (pt.x > 1) pt.x -= 1;
   }
 
-  // Bronze Gong pendulum swing & expanding golden soundwave rings
   if (bronzeGong) {
     const springForce = -14.0 * bronzeGong.swingAngle;
     bronzeGong.swingVel = (bronzeGong.swingVel + springForce * dt) * Math.pow(0.28, dt);
@@ -2305,7 +2385,6 @@ function updateAmbientAndShrineEffects(dt) {
     }
   }
 
-  // Zen Monk Non-Ragdoll Startle Reaction -> Looks up toward Mt. Fuji summit -> Settles & restarts level!
   if (zenMonk) {
     for (let i = zenMonk.shockwaves.length - 1; i >= 0; i--) {
       const sw = zenMonk.shockwaves[i];
@@ -2317,7 +2396,6 @@ function updateAmbientAndShrineEffects(dt) {
     if (zenMonk.startled) {
       zenMonk.alertTimer += dt;
 
-      // Kasa conical straw hat pops up and settles back onto his head
       zenMonk.kasaVelY += 18.0 * dt;
       zenMonk.kasaOffsetY = Math.min(0, zenMonk.kasaOffsetY + zenMonk.kasaVelY * dt * 12);
       if (zenMonk.kasaOffsetY >= 0 && zenMonk.kasaVelY > 0) {
@@ -2325,7 +2403,6 @@ function updateAmbientAndShrineEffects(dt) {
         zenMonk.kasaVelY = 0;
       }
 
-      // Tilt/turn his smooth blank head upward toward Mt. Fuji's summit, then settle back into Zen pose
       const halfDur = TUNING.MONK_ALERT_HOLD_SEC * 0.65;
       if (zenMonk.alertTimer < halfDur) {
         zenMonk.headTilt += (-0.42 - zenMonk.headTilt) * Math.min(1, dt * 9.0);
@@ -2430,6 +2507,7 @@ function updateSimulation(dt) {
       ? (zenMonk && zenMonk.startled ? TUNING.SLOWMO_SHRINE_SCALE : TUNING.SLOWMO_APPROACH_SCALE)
       : 1.0;
   slowMoScale += (targetScale - slowMoScale) * Math.min(1, dt * TUNING.SLOWMO_SMOOTH_RATE);
+  simTimeScale = slowMoScale;
   engine.timing.timeScale = slowMoScale;
 
   const simDt = dt * slowMoScale;
@@ -2442,7 +2520,6 @@ function updateSimulation(dt) {
   }
 
   if (gamePhase === 'AIM') {
-    // Oscillate launch angle continuously so Tap 2 locks both Power & Angle!
     oscillatingAngleDeg += angleSweepDir * TUNING.ANGLE_SWEEP_SPEED * dt;
     if (oscillatingAngleDeg >= TUNING.ANGLE_MAX_DEG) {
       oscillatingAngleDeg = TUNING.ANGLE_MAX_DEG;
@@ -2472,23 +2549,21 @@ function updateSimulation(dt) {
       const bx = projectileBody.position.x;
       const ashFrac = getSlopeFraction(bx);
 
-      // Left/Right downhill spin & flop control
       if (keys.right) {
         Body.setVelocity(projectileBody, {
           x: projectileBody.velocity.x + TUNING.DOWNHILL_SPIN_ACCEL * 12 * simFrameFactor * 0.04,
           y: projectileBody.velocity.y
         });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity + 0.015 * simTimeScale);
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity + 0.015 * slowMoScale);
       }
       if (keys.left) {
         Body.setVelocity(projectileBody, {
           x: Math.max(3, projectileBody.velocity.x - TUNING.DOWNHILL_SPIN_ACCEL * 10 * simFrameFactor * 0.03),
           y: projectileBody.velocity.y
         });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity - 0.015 * simTimeScale);
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity - 0.015 * slowMoScale);
       }
 
-      // Live Koi Fish periodic upward/forward "flop" impulses whenever touching the ground!
       if (activeProjectileType === 'KOI') {
         if (onGroundFrames > 0) {
           koiFlopTimer += simDt;
@@ -2497,7 +2572,7 @@ function updateSimulation(dt) {
             ChiptuneAudio.playKoiFlop();
             Body.setVelocity(projectileBody, {
               x: projectileBody.velocity.x + TUNING.KOI_FLOP_IMPULSE_X,
-              y: TUNING.KOI_FLOP_IMPULSE_Y
+              y: projectileBody.velocity.y + TUNING.KOI_FLOP_IMPULSE_Y
             });
             Body.setAngularVelocity(projectileBody, (Math.random() - 0.35) * 0.45);
             spawnAshOrSnowBurst(bx, projectileBody.position.y + 4, 4, 2.8);
@@ -2506,7 +2581,6 @@ function updateSimulation(dt) {
           koiFlopTimer = TUNING.KOI_FLOP_INTERVAL_SEC * 0.7;
         }
       } else {
-        // Giant Acorn: slightly grippier volcanic ash near base + natural belly roll
         if (onGroundFrames > 0) {
           const ashDrag = 1 - ashFrac * 0.004 * simFrameFactor;
           Body.setVelocity(projectileBody, {
@@ -2514,13 +2588,11 @@ function updateSimulation(dt) {
             y: projectileBody.velocity.y
           });
           const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
-          // Smooth rolling on its belly with subtle wobble if launched steeply
           Body.setAngularVelocity(projectileBody, Math.max(0.06, spd / 16));
         }
       }
     }
 
-    // Single lockstep physics step per rendered frame capped just under 16.667 ms
     Engine.update(engine, Math.min(dt * 1000, 16.66));
     enforceAntiClippingFloorGuard();
 
@@ -2530,12 +2602,11 @@ function updateSimulation(dt) {
 
       if (onGroundFrames > 0) {
         onGroundFrames--;
-        if (dxRolled > 0.05 && Math.random() < 0.42 * simTimeScale) {
+        if (dxRolled > 0.05 && Math.random() < 0.42 * slowMoScale) {
           spawnAshOrSnowBurst(projectileBody.position.x - 6, projectileBody.position.y + projHalfHeight, 2, 2.8);
         }
       }
 
-      // Sweep proximity checks for Bronze Gong, Zen Monk & Sakura Trees
       const px = projectileBody.position.x;
       const py = projectileBody.position.y;
       const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
@@ -2580,10 +2651,9 @@ function updateSimulation(dt) {
   }
 
   if (shakeAmount > 0) {
-    shakeAmount = Math.max(0, shakeAmount - 0.55 * (0.45 + 0.55 * simTimeScale));
+    shakeAmount = Math.max(0, shakeAmount - 0.55 * (0.45 + 0.55 * slowMoScale));
   }
 
-  // Camera Framing
   const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
   const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
 
@@ -2612,6 +2682,8 @@ function updateSimulation(dt) {
   }
 
   const spd = projectileBody ? Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y) : 0;
+  document.getElementById('hudSize').textContent =
+    activeProjectileType === 'KOI' ? 'KOI' : 'ACORN';
   document.getElementById('hudSpeed').textContent = `${(spd * 2.35).toFixed(1)} mph`;
   document.getElementById('hudDist').textContent = `${maxSlopeDistMeters} m`;
 
@@ -2650,13 +2722,16 @@ function drawMtFujiDawnSkyAndParallax(g, w, h, cObj) {
   px(g, 0, b3, w, b4 - b3, PAL.SKY_CORAL);
   px(g, 0, b4, w, h - b4 + 2, PAL.SKY_GOLD);
 
-  // Dawn sun disc glowing behind Mt. Fuji's eastern shoulder
   const sunX = w * 0.68 - cObj.x * 0.015;
   const sunY = h * 0.64;
   px(g, sunX - 24, sunY - 24, 48, 48, 'rgba(255, 224, 150, 0.28)');
   px(g, sunX - 16, sunY - 16, 32, 32, '#ffe89e');
 
-  // Symmetrical Mt. Fuji Stratovolcano Silhouette in Parallax Background
+  for (const cl of farClouds) {
+    const cx = ((cl.x - cObj.x * 0.04) % (w + 180) + (w + 180)) % (w + 180) - 90;
+    px(g, cx, cl.y, cl.w, 4, 'rgba(255, 214, 231, 0.28)');
+  }
+
   const fujiCenterX = w * 0.56 - cObj.x * 0.04;
   const fujiTopY = h * 0.28;
   const fujiHeight = h * 0.64;
@@ -2666,11 +2741,9 @@ function drawMtFujiDawnSkyAndParallax(g, w, h, cObj) {
     const t = s / steps;
     const ry = fujiTopY + t * fujiHeight;
     const rh = fujiHeight / steps + 1.5;
-    // Concave volcanic skirt curve widening exponentially toward the foothills
     const halfSpan = (0.06 + Math.pow(t, 1.38) * 0.52) * w;
 
     if (t < 0.34) {
-      // Snow-dipped summit crown with jagged snow fingers
       const snowFinger = Math.sin(s * 1.9) * 6;
       px(g, fujiCenterX - halfSpan, ry, halfSpan * 0.85 + snowFinger, rh, PAL.FUJI_SNOW_HI);
       px(g, fujiCenterX - halfSpan * 0.15 + snowFinger, ry, halfSpan * 1.15 - snowFinger, rh, PAL.FUJI_SNOW_SHADE);
@@ -2680,7 +2753,6 @@ function drawMtFujiDawnSkyAndParallax(g, w, h, cObj) {
     }
   }
 
-  // Misty Japanese Foothills Layer
   for (let m = 0; m < 10; m++) {
     const mx = ((m * 240 - cObj.x * 0.12) % (w + 260) + (w + 260)) % (w + 260) - 130;
     const my = h * 0.76 + (m % 2) * 10;
@@ -2699,7 +2771,6 @@ function findTerrainIndexForX(worldX) {
   return lo;
 }
 
-// Concave Snow-to-Ash Slope Rendering
 function drawSnowToAshSlope(g, w, h, cObj, isMicro = false) {
   const z = cObj.zoom;
   const cx = w * 0.5;
@@ -2754,9 +2825,29 @@ function drawSnowToAshSlope(g, w, h, cObj, isMicro = false) {
       g.fillStyle = layer.col;
       g.fill();
     }
+
+    for (let i = startIdx; i < endIdx; i++) {
+      const feat = slopeFeatures[i];
+      if (!feat) continue;
+      for (const sh of feat.shelves) {
+        const rx = (feat.x + sh.dx - cObj.x) * z + cx;
+        const ry = (feat.y + sh.depth - cObj.y) * z + cy;
+        const rw = Math.max(4, sh.w * z);
+        const rh = Math.max(3, sh.h * z);
+        if (ry > h + 40 || ry < -200) continue;
+
+        if (sh.isBoulder) {
+          px(g, rx - rw * 0.5, ry + 2, rw, rh, PAL.BASALT_VOID);
+          px(g, rx - rw * 0.45, ry, rw * 0.9, rh * 0.82, PAL.ASH_DARK);
+          px(g, rx - rw * 0.38, ry, rw * 0.55, rh * 0.45, PAL.ASH_LIGHT);
+        } else {
+          px(g, rx - rw * 0.5, ry, rw, rh * 0.45, PAL.ASH_LIGHT);
+          px(g, rx - rw * 0.45, ry + rh * 0.45, rw * 0.9, rh * 0.4, PAL.ASH_MID);
+        }
+      }
+    }
   }
 
-  // Top Crust Transition: Steep White/Lavender Snow Crust at Summit -> Dark Gray Volcanic Ash toward Base!
   const crustThick = Math.max(7, 20 * z);
   for (let i = startIdx; i < endIdx; i++) {
     const p1 = terrainPts[i];
@@ -2769,7 +2860,6 @@ function drawSnowToAshSlope(g, w, h, cObj, isMicro = false) {
     const segW = Math.max(2, sx2 - sx1 + 1);
     const segY = Math.min(sy1, sy2);
 
-    // Dithered transition between snow crust (frac < 0.55) and volcanic ash (frac >= 0.55)
     const isAsh = frac > 0.58 || (frac > 0.42 && (i % 2 === 0));
     const topCol = isAsh ? PAL.ASH_LIGHT : PAL.SNOW_HI;
     const subCol = isAsh ? PAL.ASH_MID : PAL.SNOW_SHADE;
@@ -2781,21 +2871,19 @@ function drawSnowToAshSlope(g, w, h, cObj, isMicro = false) {
   g.restore();
 }
 
-// Steaming Natural Crater Hot Spring (Onsen) & Japanese Macaque (Snow Monkey) with Folded White Towel!
 function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
   const z = cObj.zoom;
   const cx = w * 0.5;
   const cy = h * 0.46;
 
-  const lipX = (TUNING.CLIFF_LIP_X - cam.x) * z + cx;
-  const topY = (TUNING.CLIFF_TOP_Y - cam.y) * z + cy;
-  const backX = (TUNING.CLIFF_LIP_X - 360 - cam.x) * z + cx;
-  const undercutX = (TUNING.SLOPE_ORIGIN_X - cam.x) * z + cx;
-  const undercutY = (TUNING.SLOPE_ORIGIN_Y - cam.y) * z + cy;
+  const lipX = (TUNING.CLIFF_LIP_X - cObj.x) * z + cx;
+  const topY = (TUNING.CLIFF_TOP_Y - cObj.y) * z + cy;
+  const backX = (TUNING.CLIFF_LIP_X - 360 - cObj.x) * z + cx;
+  const undercutX = (TUNING.SLOPE_ORIGIN_X - cObj.x) * z + cx;
+  const undercutY = (TUNING.SLOPE_ORIGIN_Y - cObj.y) * z + cy;
 
   if (lipX < -160 || backX > w + 160) return;
 
-  // Dark Basalt Crater Rim
   g.save();
   g.beginPath();
   g.moveTo(backX, topY - 40 * z);
@@ -2811,11 +2899,9 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
   px(g, backX, topY, lipX - backX, 14 * z, PAL.ASH_MID);
   g.restore();
 
-  // Snow Rim Accents along Crater Edge
   px(g, lipX - 140 * z, topY - 4 * z, 28 * z, 6 * z, PAL.SNOW_HI);
   px(g, lipX - 42 * z, topY - 3 * z, 44 * z, 6 * z, PAL.SNOW_HI);
 
-  // Turquoise Crater Hot Spring Pool (Onsen)
   const poolX = lipX - 116 * z;
   const poolW = 76 * z;
   const poolY = topY - 1 * z;
@@ -2823,40 +2909,58 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
   px(g, poolX + 3 * z, poolY, poolW - 6 * z, 7 * z, PAL.ONSEN_WATER_MID);
   px(g, poolX + 6 * z, poolY, poolW - 12 * z, 3 * z, PAL.ONSEN_WATER_HI);
 
-  // Japanese Macaque (Snow Monkey) soaking neck-deep -> rises on Tap 1 -> flicks/tosses on Tap 2!
   const mx = poolX + poolW * 0.52;
   const riseOffset = macaqueRiseFrac * 22 * z;
   const flickLean = macaqueFlickTimer > 0 ? 8 * z : 0;
   const bob = Math.sin(nowMs * 0.004) * 1.5 * z;
   const my = poolY + 4 * z - riseOffset + bob;
 
-  // Shaggy macaque shoulders/torso (emerges when rising from water)
   if (macaqueRiseFrac > 0.05) {
     px(g, mx - 13 * z + flickLean * 0.4, my - 18 * z, 26 * z, 22 * z, PAL.MACAQUE_FUR_MID);
     px(g, mx - 13 * z + flickLean * 0.4, my - 18 * z, 9 * z, 20 * z, PAL.MACAQUE_FUR_HI);
-    // Flicking arm
     const armLift = macaqueFlickTimer > 0 ? -12 * z : -4 * z * macaqueRiseFrac;
     px(g, mx + 9 * z + flickLean, my - 16 * z + armLift, 11 * z, 7 * z, PAL.MACAQUE_FUR_HI);
   }
 
-  // Macaque Head & Rosy Snow-Monkey Face
   const headY = my - 26 * z;
   px(g, mx - 10 * z + flickLean * 0.6, headY - 12 * z, 20 * z, 18 * z, PAL.MACAQUE_FUR_MID);
   px(g, mx - 10 * z + flickLean * 0.6, headY - 12 * z, 7 * z, 16 * z, PAL.MACAQUE_FUR_HI);
   px(g, mx - 6 * z + flickLean * 0.6, headY - 7 * z, 13 * z, 11 * z, PAL.MACAQUE_FACE);
-  // Calm closed/happy eyes while soaking, wide alert eyes when tossing!
   px(g, mx - 3 * z + flickLean * 0.6, headY - 4 * z, 2.5 * z, 2 * z, PAL.CHARCOAL);
   px(g, mx + 3 * z + flickLean * 0.6, headY - 4 * z, 2.5 * z, 2 * z, PAL.CHARCOAL);
 
-  // Folded White Onsen Towel resting neatly atop the Macaque's head!
   px(g, mx - 8 * z + flickLean * 0.6, headY - 16 * z, 16 * z, 4.5 * z, PAL.MACAQUE_TOWEL);
   px(g, mx - 8 * z + flickLean * 0.6, headY - 13 * z, 16 * z, 2 * z, PAL.MACAQUE_TOWEL_SHADE);
 
-  // Re-draw front water rim over lower body so macaque looks genuinely submerged in the hot spring
   px(g, poolX + 2 * z, poolY + 1 * z, poolW - 4 * z, 5 * z, PAL.ONSEN_WATER_MID);
   px(g, poolX + 8 * z, poolY + 1 * z, poolW - 16 * z, 2 * z, PAL.ONSEN_WATER_HI);
 
-  // Rising Hot Spring Steam Puffs
+  if (gamePhase === 'AIM' && projectileBody) {
+    const isKoi = activeProjectileType === 'KOI';
+    const previewPower = powerTapStep === 1 ? raisingPower : 0.55;
+    const rad = (oscillatingAngleDeg * Math.PI) / 180;
+    const previewSpd =
+      (TUNING.MIN_TOSS_SPEED + previewPower * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
+      (isKoi ? TUNING.KOI_TOSS_MULT : TUNING.ACORN_TOSS_MULT);
+    let vx = Math.cos(rad) * previewSpd * 1.12;
+    let vy = -Math.sin(rad) * previewSpd * 0.90;
+    let simX = projectileBody.position.x;
+    let simY = projectileBody.position.y;
+    const gStep = TUNING.GRAVITY_Y * 0.001 * 16.66 * 16.66;
+
+    for (let step = 1; step <= 24; step++) {
+      vy += gStep;
+      simX += vx;
+      simY += vy;
+      if (step % 3 === 0) {
+        const dx = (simX - cObj.x) * z + cx;
+        const dy = (simY - cObj.y) * z + cy;
+        px(g, dx - 3 * z, dy - 3 * z, 6 * z, 6 * z, isKoi ? PAL.KOI_ORANGE : PAL.SAKURA_MID);
+        px(g, dx - 1.5 * z, dy - 1.5 * z, 3 * z, 3 * z, PAL.GOLD);
+      }
+    }
+  }
+
   for (const st of steamPuffs) {
     const sx = (st.x - cObj.x) * z + cx;
     const sy = (st.y - cObj.y) * z + cy;
@@ -2866,13 +2970,11 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
   }
 }
 
-// Render Vermilion Torii Gate, Hanging Bronze Gong, Meditating Zen Monk & Sakura Grove
 function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
   const z = cObj.zoom;
   const cx = w * 0.5;
   const cy = h * 0.46;
 
-  // 1. Sakura Cherry Blossom Trees & Mossy Basalt Rocks
   for (const obj of shrineScenery) {
     const sx = (obj.x - cObj.x) * z + cx;
     const sy = (obj.baseY - cObj.y) * z + cy;
@@ -2883,7 +2985,6 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
       const bh = obj.h * z;
       px(g, sx - bw * 0.5, sy - bh * 0.85, bw, bh * 0.85, PAL.BASALT_VOID);
       px(g, sx - bw * 0.45, sy - bh * 0.90, bw * 0.90, bh * 0.78, PAL.ASH_DARK);
-      // Lush emerald moss cap on top of basalt rock
       px(g, sx - bw * 0.38, sy - bh * 0.94, bw * 0.76, Math.max(2, 5 * z), PAL.MOSS_HI);
       px(g, sx - bw * 0.32, sy - bh * 0.86, bw * 0.64, Math.max(2, 3 * z), PAL.MOSS_DARK);
     } else if (obj.kind === 'SAKURA') {
@@ -2891,7 +2992,6 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
       const th = obj.h * z;
       const trunkW = Math.max(4, tw * 0.18);
       px(g, sx - trunkW * 0.5, sy - th * 0.45, trunkW, th * 0.45, PAL.SAKURA_TRUNK);
-      // Shaded pink cherry blossom cloud canopy
       const canopyY = sy - th * 0.68;
       px(g, sx - tw * 0.48, canopyY - th * 0.24, tw * 0.96, th * 0.44, PAL.SAKURA_DEEP);
       px(g, sx - tw * 0.42, canopyY - th * 0.28, tw * 0.84, th * 0.36, PAL.SAKURA_MID);
@@ -2899,55 +2999,45 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
     }
   }
 
-  // 2. Vermilion Torii Gate (Two vertical pillars + overhanging top Kasagi crossbeam)
   if (toriiGate) {
     const tx = (toriiGate.x - cObj.x) * z + cx;
     const ty = (toriiGate.groundY - cObj.y) * z + cy;
     if (tx > -140 && tx < w + 140) {
       const gateH = 96 * z;
       const pillarW = 11 * z;
-      // Back & front vermilion pillars framing the open portal
       px(g, tx - 14 * z, ty - gateH, pillarW, gateH, PAL.TORII_RED_DARK);
       px(g, tx + 3 * z, ty - gateH, pillarW, gateH, PAL.TORII_RED_MAIN);
       px(g, tx + 3 * z, ty - gateH, 4 * z, gateH, PAL.TORII_RED_HI);
 
-      // Lower tie-beam (Nuki) above the 54px clear gap
       const gapY = ty - toriiGate.gapClearance * z;
       px(g, tx - 22 * z, gapY - 12 * z, 44 * z, 7 * z, PAL.TORII_RED_MAIN);
 
-      // Overhanging Top Kasagi Crossbeam with dark ridge cap
       px(g, tx - 28 * z, ty - gateH - 6 * z, 56 * z, 9 * z, PAL.TORII_RED_HI);
       px(g, tx - 30 * z, ty - gateH - 9 * z, 60 * z, 4 * z, PAL.TORII_CAP_BLK);
     }
   }
 
-  // 3. Hanging Bronze Gong suspended on a wooden frame directly behind the Torii Gate opening
   if (bronzeGong) {
     const gx = (bronzeGong.x - cObj.x) * z + cx;
     const gy = (bronzeGong.groundY - cObj.y) * z + cy;
     if (gx > -140 && gx < w + 140) {
       const frameH = 72 * z;
-      // Wooden A-frame stand
       px(g, gx - 18 * z, gy - frameH, 5 * z, frameH, PAL.GONG_FRAME);
       px(g, gx + 13 * z, gy - frameH, 5 * z, frameH, PAL.GONG_FRAME);
       px(g, gx - 22 * z, gy - frameH - 3 * z, 44 * z, 6 * z, PAL.GONG_FRAME);
 
-      // Swinging Hanging Bronze Gong Disc
       const discCenterY = gy - 34 * z;
       g.save();
       g.translate(gx, gy - frameH + 3 * z);
       g.rotate(bronzeGong.swingAngle);
-      // Hanging cords
-      px(g, -6 * z, 0, 2 * z, 18 * z, PAL.TOB_ROPE);
-      px(g, 4 * z, 0, 2 * z, 18 * z, PAL.TOB_ROPE);
-      // Shaded Bronze Gong Disc
+      px(g, -6 * z, 0, 2 * z, 18 * z, PAL.SAKURA_TRUNK);
+      px(g, 4 * z, 0, 2 * z, 18 * z, PAL.SAKURA_TRUNK);
       const gr = bronzeGong.radius * z;
       px(g, -gr, 16 * z, gr * 2, gr * 2, PAL.GONG_BRONZE_DARK);
       px(g, -gr * 0.85, 16 * z + gr * 0.15, gr * 1.7, gr * 1.7, PAL.GONG_GOLD_MAIN);
       px(g, -gr * 0.45, 16 * z + gr * 0.55, gr * 0.9, gr * 0.9, PAL.GONG_GOLD_HI);
       g.restore();
 
-      // Expanding Golden Soundwave Rings when struck!
       for (const rg of bronzeGong.rings) {
         g.save();
         g.strokeStyle = `rgba(255, 224, 102, ${rg.alpha.toFixed(2)})`;
@@ -2960,28 +3050,23 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
     }
   }
 
-  // 4. Meditating Zen Monk (Saffron robes, conical Kasa straw hat, smooth blank face, non-ragdoll startle!)
   if (zenMonk) {
     const zx = (zenMonk.x - cObj.x) * z + cx;
     const zy = (zenMonk.groundY - cObj.y) * z + cy;
     if (zx > -140 && zx < w + 140) {
-      // Slow breathing bob when idle; crisp startle hop when triggered
       const breathBob = zenMonk.startled ? 0 : Math.sin(nowMs * 0.003) * 1.5 * z;
       const startleHop = zenMonk.startled && zenMonk.alertTimer < 0.28
         ? -Math.sin((zenMonk.alertTimer / 0.28) * Math.PI) * 8 * z
         : 0;
       const baseY = zy + breathBob + startleHop;
 
-      // Cross-legged seated saffron robe base
       px(g, zx - 15 * z, baseY - 10 * z, 30 * z, 10 * z, PAL.SAFFRON_SHADE);
       px(g, zx - 13 * z, baseY - 12 * z, 26 * z, 8 * z, PAL.SAFFRON_MAIN);
 
-      // Upright Zen torso in saffron robes & folded hands
       px(g, zx - 10 * z, baseY - 30 * z, 20 * z, 20 * z, PAL.SAFFRON_MAIN);
       px(g, zx - 10 * z, baseY - 30 * z, 7 * z, 19 * z, PAL.SAFFRON_HI);
-      px(g, zx - 5 * z, baseY - 21 * z, 10 * z, 5 * z, PAL.SKIN_HI); // Folded hands in meditation
+      px(g, zx - 5 * z, baseY - 21 * z, 10 * z, 5 * z, PAL.SKIN_HI);
 
-      // Smooth Blank Face Head (zero facial features — tilts upward toward Mt. Fuji when startled!)
       g.save();
       g.translate(zx, baseY - 37 * z);
       g.rotate(zenMonk.headTilt);
@@ -2989,7 +3074,6 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
       px(g, 2 * z, -7 * z, 5 * z, 14 * z, PAL.SKIN_SHADE);
       g.restore();
 
-      // Detachable Conical Straw Hat (Kasa)
       g.save();
       g.translate(zx, baseY - 45 * z + zenMonk.kasaOffsetY * z);
       g.rotate(zenMonk.kasaAngle);
@@ -2999,7 +3083,6 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
       px(g, -3 * z, -8 * z, 6 * z, 2.5 * z, PAL.KASA_HI);
       g.restore();
 
-      // Clear bouncing shockwave ring around the Zen Monk's body
       for (const sw of zenMonk.shockwaves) {
         g.save();
         g.strokeStyle = `rgba(255, 255, 255, ${sw.alpha.toFixed(2)})`;
@@ -3010,7 +3093,6 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
         g.restore();
       }
 
-      // Bold "!" Alert Icon popping up above the Zen Monk's head when startled!
       if (zenMonk.startled) {
         const alertY = baseY - 68 * z + Math.sin(nowMs * 0.025) * 2 * z;
         px(g, zx - 4 * z, alertY - 14 * z, 8 * z, 18 * z, PAL.BASALT_VOID);
@@ -3021,14 +3103,12 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
   }
 }
 
-// Render Giant Acorn (Rounded brown oval nut with dark textured flat cap)
 function drawGiantAcornSprite(g, scale, angle) {
   g.save();
   g.rotate(angle);
   const rx = TUNING.ACORN_RX * scale;
   const ry = TUNING.ACORN_RY * scale;
 
-  // Rounded brown oval nut body
   const step = Math.max(1.2, Math.round(2 * scale));
   for (let py = -ry; py <= ry; py += step) {
     const ny = py / ry;
@@ -3041,7 +3121,6 @@ function drawGiantAcornSprite(g, scale, angle) {
     }
   }
 
-  // Dark textured flat acorn cap on left end + stubby stem
   px(g, -rx - 2 * scale, -ry * 0.92, rx * 0.85, ry * 1.84, PAL.ACORN_CAP_DARK);
   px(g, -rx - 1 * scale, -ry * 0.82, rx * 0.68, ry * 0.75, PAL.ACORN_CAP_HI);
   px(g, -rx + 2 * scale, -ry * 0.2, rx * 0.45, ry * 0.9, PAL.ACORN_CAP_MID);
@@ -3049,7 +3128,6 @@ function drawGiantAcornSprite(g, scale, angle) {
   g.restore();
 }
 
-// Render Live Koi Fish (Orange-and-white sleek curved body with animated tail wiggle)
 function drawLiveKoiSprite(g, scale, angle, nowMs) {
   g.save();
   g.rotate(angle);
@@ -3058,17 +3136,14 @@ function drawLiveKoiSprite(g, scale, angle, nowMs) {
   const len = TUNING.KOI_LENGTH * scale;
   const h = TUNING.KOI_HEIGHT * scale;
 
-  // Animated tail fin (left)
   px(g, -len * 0.62, -h * 0.45 + wiggle, len * 0.26, h * 0.9, PAL.KOI_FIN);
   px(g, -len * 0.56, -h * 0.25 + wiggle * 0.7, len * 0.2, h * 0.5, PAL.KOI_ORANGE);
 
-  // Sleek orange-and-white kohaku koi body
   px(g, -len * 0.36, -h * 0.5, len * 0.76, h, PAL.KOI_WHITE);
   px(g, -len * 0.24, -h * 0.5, len * 0.34, h * 0.72, PAL.KOI_ORANGE);
   px(g, len * 0.16, -h * 0.45, len * 0.22, h * 0.65, PAL.KOI_ORANGE);
   px(g, -len * 0.10, -h * 0.2, len * 0.18, h * 0.35, PAL.KOI_GOLD);
 
-  // Dorsal & pectoral fins + eye
   px(g, -len * 0.05, -h * 0.75, len * 0.24, h * 0.28, PAL.KOI_FIN);
   px(g, len * 0.28, -h * 0.22, 2.5 * scale, 2.5 * scale, PAL.CHARCOAL);
   g.restore();
@@ -3230,7 +3305,6 @@ function renderFrame(nowMs) {
 
   renderWorldView(sCtx, pw, ph, activeMainCam, nowMs, true);
 
-  // Drifting Sakura Cherry Blossom Petals
   for (const pt of sakuraPetals) {
     px(sCtx, pt.x * pw, pt.y * ph, pt.sz, pt.sz, pt.col);
   }
