@@ -778,8 +778,8 @@ const TUNING = {
   PIXELS_PER_METER: 16.0,
 
   ONSEN_POOL_WIDTH: 76,
-  TORII_OFFSET_ON_FLAT: 440,
-  GONG_OFFSET_FROM_TORII: 135,
+  TORII_OFFSET_ON_FLAT: 280,      // Shifted 10 meters (160px) left
+  GONG_OFFSET_FROM_TORII: 295,    // Keeps Gong anchored at its original spot
   MONK_OFFSET_FROM_GONG: 115,
   ZEN_POND_OFFSET_FROM_MONK: 65,
   ZEN_POND_WIDTH: 152,
@@ -1292,7 +1292,11 @@ const PAL = {
   SKIN_HI: '#ffdbb8',
   SKIN_SHADE: '#d99f75',
 
-  SAKURA_HI: '#ffd6e7',
+  // Dormant vs Full-Bloom Cherry Blossom Tree Colors
+  SAKURA_BUD_DARK: '#6b3a50',
+  SAKURA_BUD_MID: '#8f4f6b',
+  SAKURA_BUD_HI: '#b56e8c',
+  SAKURA_HI: '#fff0f6',
   SAKURA_MID: '#ff94be',
   SAKURA_DEEP: '#d9578b',
   SAKURA_TRUNK: '#3d2326',
@@ -1446,7 +1450,7 @@ let wideViewMode = false;
 let menuModalOpen = false;
 let menuSelectionIndex = 1;
 
-// Mt. Fuji 3-Goal Checklist State (Persists across runs in this single load-in!)
+// Persistent Load-In Checklist & Cherry Blossom Bloom State (never resets on run restart!)
 const levelChecklist = {
   wakeMonkCalmly: false,
   luckyKoiCount: 0,
@@ -1467,6 +1471,7 @@ let projectileBody = null;
 let projectileNulled = false;
 let projHalfHeight = TUNING.ACORN_RY;
 let prevProjX = 0;
+let prevProjY = 0;
 let onGroundFrames = 0;
 let koiFlopTimer = 0;
 
@@ -1594,7 +1599,7 @@ function getShrineCenteredFrame(viewW) {
   const leftEdge = TORII_X - 55;
   const rightEdge = ZEN_POND_END_X + 65;
   const span = rightEdge - leftEdge;
-  const fitZoom = Math.min(0.84, Math.max(0.56, (viewW * 0.90) / span));
+  const fitZoom = Math.min(0.84, Math.max(0.46, (viewW * 0.90) / span));
   return {
     x: (leftEdge + rightEdge) * 0.5,
     y: getFlatFloorY() - 44,
@@ -1661,15 +1666,17 @@ function spawnMtFujiShrineProps() {
 
   const flatY = getFlatFloorY();
 
+  // Bidirectional Torii Gate Top Crossbeam (matches full 56px overhanging beam, high restitution for crisp ricochets)
   const gateHeight = 96;
   const gapClearance = 54;
-  const beamThick = gateHeight - gapClearance;
-  const beamCenterY = flatY - gapClearance - beamThick * 0.5;
+  const beamThick = gateHeight - gapClearance + 8; // 50px vertical thickness covering lower tie-beam to top ridge cap
+  const beamWidth = 56;
+  const beamCenterY = flatY - gapClearance - beamThick * 0.5 + 4;
 
-  const crossbeamBody = Bodies.rectangle(TORII_X, beamCenterY, 34, beamThick, {
+  const crossbeamBody = Bodies.rectangle(TORII_X, beamCenterY, beamWidth, beamThick, {
     isStatic: true,
-    friction: 0.4,
-    restitution: 0.45,
+    friction: 0.15,
+    restitution: 0.78,
     label: 'toriiCrossbeam'
   });
   World.add(engine.world, crossbeamBody);
@@ -1678,6 +1685,10 @@ function spawnMtFujiShrineProps() {
     x: TORII_X,
     groundY: flatY,
     crossbeamBody,
+    beamLeft: TORII_X - beamWidth * 0.5,
+    beamRight: TORII_X + beamWidth * 0.5,
+    beamTop: beamCenterY - beamThick * 0.5,
+    beamBottom: beamCenterY + beamThick * 0.5,
     gapClearance,
     passedThrough: false,
     blocked: false
@@ -1738,15 +1749,17 @@ function spawnMtFujiShrineProps() {
     waterDrops: []
   };
 
+  // Mossy Basalt Rocks (Deflector rock between Torii & Gong + two pond rocks)
   const basaltSpecs = [
+    { x: GONG_X - 68,         w: 34, h: 26, r: 9 },
     { x: ZEN_POND_END_X + 65, w: 36, h: 28, r: 9 },
     { x: ZEN_POND_END_X + 95, w: 28, h: 22, r: 7 }
   ];
   for (const bs of basaltSpecs) {
     const bBody = Bodies.rectangle(bs.x, flatY - bs.h * 0.46, bs.w, bs.h, {
       isStatic: true,
-      friction: 0.70,
-      restitution: 0.30,
+      friction: 0.55,
+      restitution: 0.62,
       chamfer: { radius: bs.r },
       label: 'mossyBasalt'
     });
@@ -1787,6 +1800,8 @@ function spawnMtFujiShrineProps() {
       label: 'sakuraTree'
     });
     World.add(engine.world, tBody);
+    // Persistent bloom: if this tree was already hit during this load-in, keep it in full bloom!
+    const alreadyBloomed = levelChecklist.hitSakuraIndices.has(i);
     shrineScenery.push({
       kind: 'SAKURA',
       treeIndex: i,
@@ -1796,9 +1811,25 @@ function spawnMtFujiShrineProps() {
       w: tw,
       h: th,
       isSakuraTree: true,
-      blossomsBurst: false
+      blossomed: alreadyBloomed,
+      bloomPulse: alreadyBloomed ? 1.0 : 0.0
     });
   }
+}
+
+function triggerToriiBlockAndAnnoyMonk(impactSpeed = 12) {
+  if (!toriiGate) return;
+  toriiGate.blocked = true;
+  shrineCollidedThisRun = true;
+  slowMoStage = 'COLLIDED_FULL';
+  document.getElementById('hudToriiStatus').textContent = 'BLOCKED!';
+  ChiptuneAudio.playToriiWoodHit(impactSpeed);
+  shakeAmount = Math.max(shakeAmount, 8);
+  if (projectileBody) {
+    spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 10, 4.2);
+  }
+  // Registering a Torii block immediately puts the Monk into his annoyed (!) phase
+  triggerZenMonkAnnoyed();
 }
 
 function triggerGongImpactAndComicDrop(impactSpeed = 18) {
@@ -1833,11 +1864,10 @@ function triggerGongImpactAndComicDrop(impactSpeed = 18) {
   evaluateMtFujiChecklist();
 }
 
-function triggerZenMonkDirectHit() {
+function triggerZenMonkAnnoyed() {
   if (!zenMonk) return;
   shrineCollidedThisRun = true;
   slowMoStage = 'COLLIDED_FULL';
-  gongDropActive = false;
 
   if (zenMonk.state !== 'ANGRY') {
     zenMonk.state = 'ANGRY';
@@ -1881,19 +1911,23 @@ function enterZenPond(isKoi) {
   }
 }
 
-function burstSakuraTree(treeObj) {
-  if (!treeObj || treeObj.blossomsBurst) return;
-  treeObj.blossomsBurst = true;
+function blossomSakuraTree(treeObj) {
+  if (!treeObj) return;
   shrineCollidedThisRun = true;
   slowMoStage = 'COLLIDED_FULL';
+
+  const firstBloom = !treeObj.blossomed;
+  treeObj.blossomed = true;
+  treeObj.bloomPulse = 1.0;
   levelChecklist.hitSakuraIndices.add(treeObj.treeIndex);
   ChiptuneAudio.playSakuraRustle();
 
-  for (let i = 0; i < 24; i++) {
+  const burstCount = firstBloom ? 28 : 12;
+  for (let i = 0; i < burstCount; i++) {
     const a = Math.random() * Math.PI * 2;
     const s = 1.5 + Math.random() * 5.2;
     dustParticles.push({
-      x: treeObj.x + (Math.random() - 0.5) * treeObj.w * 0.65,
+      x: treeObj.x + (Math.random() - 0.5) * treeObj.w * 0.72,
       y: treeObj.baseY - treeObj.h * (0.45 + Math.random() * 0.45),
       vx: Math.cos(a) * s - 1.2,
       vy: Math.sin(a) * s - 2.4,
@@ -1913,7 +1947,7 @@ function evaluateMtFujiChecklist() {
   // Goal 1: Wake the Monk without angering him
   if (
     !levelChecklist.wakeMonkCalmly &&
-    toriiGate && toriiGate.passedThrough &&
+    toriiGate && toriiGate.passedThrough && !toriiGate.blocked &&
     bronzeGong && bronzeGong.rung &&
     zenMonk && zenMonk.state === 'AWAKE'
   ) {
@@ -1929,7 +1963,7 @@ function evaluateMtFujiChecklist() {
     newlyCompleted = true;
   }
 
-  // Goal 3: In Bloom (x/Tree count) — all cherry blossom trees hit in a single load-in
+  // Goal 3: In Bloom (x/Tree count)
   const totalSakura = shrineScenery.filter((o) => o.isSakuraTree).length;
   const hitSakura = levelChecklist.hitSakuraIndices.size;
   document.getElementById('chkText3').textContent =
@@ -1991,6 +2025,52 @@ function checkOffscreenPastBackwall() {
 }
 
 // ============================================================================
+// BIDIRECTIONAL TORII ANTI-TUNNELING RICOCHET GUARD
+// Ensures fast bounce-backs off the deflector rock never clip through the back of the Torii!
+// ============================================================================
+function enforceBidirectionalToriiCollision() {
+  if (!projectileBody || projectileBody.isStatic || projectileNulled || !toriiGate) return;
+
+  const r = projHalfHeight;
+  const px = projectileBody.position.x;
+  const py = projectileBody.position.y;
+  const vx = projectileBody.velocity.x;
+  const vy = projectileBody.velocity.y;
+
+  const left = toriiGate.beamLeft - r;
+  const right = toriiGate.beamRight + r;
+  const top = toriiGate.beamTop - r;
+  const bottom = toriiGate.beamBottom + r;
+
+  if (px >= left && px <= right && py >= top && py <= bottom) {
+    const penLeft = px - left;
+    const penRight = right - px;
+    const penTop = py - top;
+    const penBottom = bottom - py;
+    const minPen = Math.min(penLeft, penRight, penTop, penBottom);
+
+    const bounce = 0.78;
+    const spd = Math.hypot(vx, vy);
+
+    if (minPen === penLeft) {
+      Body.setPosition(projectileBody, { x: left - 1, y: py });
+      Body.setVelocity(projectileBody, { x: -Math.abs(vx) * bounce, y: vy * 0.92 });
+    } else if (minPen === penRight) {
+      Body.setPosition(projectileBody, { x: right + 1, y: py });
+      Body.setVelocity(projectileBody, { x: Math.abs(vx) * bounce, y: vy * 0.92 });
+    } else if (minPen === penTop) {
+      Body.setPosition(projectileBody, { x: px, y: top - 1 });
+      Body.setVelocity(projectileBody, { x: vx * 0.92, y: -Math.abs(vy) * bounce });
+    } else {
+      Body.setPosition(projectileBody, { x: px, y: bottom + 1 });
+      Body.setVelocity(projectileBody, { x: vx * 0.92, y: Math.abs(vy) * bounce });
+    }
+
+    triggerToriiBlockAndAnnoyMonk(spd);
+  }
+}
+
+// ============================================================================
 // PROJECTILE SPAWNING (GIANT ACORN [HALF SIZE] <-> LIVE KOI FISH)
 // ============================================================================
 function spawnProjectileAtCraterRim() {
@@ -2044,6 +2124,7 @@ function spawnProjectileAtCraterRim() {
   Body.setStatic(projectileBody, true);
   World.add(engine.world, projectileBody);
   prevProjX = startX;
+  prevProjY = projectileBody.position.y;
   document.getElementById('hudObjectType').textContent =
     activeProjectileType === 'KOI' ? 'LIVE KOI' : 'GIANT ACORN';
   document.getElementById('hudSize').textContent =
@@ -2343,6 +2424,7 @@ function tossProjectileOverCraterRim(lockedPower) {
   }
 
   prevProjX = projectileBody.position.x;
+  prevProjY = projectileBody.position.y;
   shakeAmount = 5 + powerMix * 4;
   updatePowerBarUI();
 }
@@ -2397,21 +2479,7 @@ Events.on(engine, 'collisionStart', (event) => {
     const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
 
     if (other.label === 'toriiCrossbeam') {
-      toriiGate.blocked = true;
-      shrineCollidedThisRun = true;
-      slowMoStage = 'COLLIDED_FULL';
-      document.getElementById('hudToriiStatus').textContent = 'BLOCKED!';
-      ChiptuneAudio.playToriiWoodHit(spd);
-      shakeAmount = Math.max(shakeAmount, 9);
-      spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 12, 4.5);
-
-      if (activeProjectileType === 'ACORN' && projectileBody.position.x >= ACORN_PROPEL_CUTOFF_X) {
-        Body.setVelocity(projectileBody, {
-          x: projectileBody.velocity.x * 0.35,
-          y: Math.max(0, projectileBody.velocity.y * 0.35)
-        });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity * 0.25);
-      }
+      triggerToriiBlockAndAnnoyMonk(spd);
     }
 
     if (other.label === 'bronzeGong') {
@@ -2419,21 +2487,24 @@ Events.on(engine, 'collisionStart', (event) => {
     }
 
     if (other.label === 'zenMonk') {
-      triggerZenMonkDirectHit();
+      gongDropActive = false;
+      triggerZenMonkAnnoyed();
     }
 
     if (other.label === 'mossyBasalt') {
       shrineCollidedThisRun = true;
       slowMoStage = 'COLLIDED_FULL';
+      ChiptuneAudio.playToriiWoodHit(spd * 0.85);
+      spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 8, 3.6);
+      // Let deflector rock bounce items sharply back toward the Torii so bidirectional ricochets shine!
       if (activeProjectileType === 'ACORN' && projectileBody.position.x >= ACORN_PROPEL_CUTOFF_X) {
-        Body.setVelocity(projectileBody, { x: projectileBody.velocity.x * 0.35, y: projectileBody.velocity.y * 0.35 });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity * 0.25);
+        Body.setVelocity(projectileBody, { x: projectileBody.velocity.x * 0.65, y: projectileBody.velocity.y * 0.65 });
       }
     }
 
     if (other.label === 'sakuraTree') {
       const treeObj = shrineScenery.find((s) => s.body === other);
-      if (treeObj) burstSakuraTree(treeObj);
+      if (treeObj) blossomSakuraTree(treeObj);
     }
   }
 });
@@ -2677,6 +2748,25 @@ function updateAmbientAndShrineEffects(dt) {
     sp.phase += dt * 18;
     sp.life -= dt;
     if (sp.life <= 0) valleySparkles.splice(i, 1);
+  }
+
+  // Gently drift pink petals from any Cherry Blossom trees that are actively in bloom!
+  for (const obj of shrineScenery) {
+    if (obj.isSakuraTree && obj.blossomed) {
+      if (obj.bloomPulse < 1.0) obj.bloomPulse = Math.min(1.0, obj.bloomPulse + dt * 3.0);
+      if (Math.random() < dt * 2.2) {
+        dustParticles.push({
+          x: obj.x + (Math.random() - 0.5) * obj.w * 0.85,
+          y: obj.baseY - obj.h * (0.55 + Math.random() * 0.35),
+          vx: -0.6 + Math.random() * 1.2,
+          vy: 0.4 + Math.random() * 0.6,
+          sz: 2 + Math.floor(Math.random() * 2),
+          col: Math.random() > 0.5 ? PAL.SAKURA_HI : PAL.SAKURA_MID,
+          life: 50 + Math.floor(Math.random() * 35),
+          isPetal: true
+        });
+      }
+    }
   }
 
   if (bronzeGong) {
@@ -3004,12 +3094,14 @@ function updateSimulation(dt) {
     }
 
     Engine.update(engine, Math.min(dt * 1000, 16.66));
+    enforceBidirectionalToriiCollision();
     enforceAntiClippingFloorGuard();
     checkOffscreenPastBackwall();
 
     if (projectileBody && !projectileNulled) {
       const dxRolled = Math.max(0, projectileBody.position.x - prevProjX);
       prevProjX = projectileBody.position.x;
+      prevProjY = projectileBody.position.y;
 
       if (onGroundFrames > 0) {
         onGroundFrames--;
@@ -3042,7 +3134,7 @@ function updateSimulation(dt) {
 
       if (zenMonk && zenMonk.state !== 'ANGRY' && !gongDropActive) {
         if (Math.hypot(px - zenMonk.x, py - (zenMonk.groundY - 26)) <= projHalfHeight + 22) {
-          triggerZenMonkDirectHit();
+          triggerZenMonkAnnoyed();
         }
       }
 
@@ -3057,9 +3149,11 @@ function updateSimulation(dt) {
       }
 
       for (const obj of shrineScenery) {
-        if (!obj.isSakuraTree || obj.blossomsBurst) continue;
+        if (!obj.isSakuraTree) continue;
         if (Math.abs(px - obj.x) <= obj.w * 0.42 + projHalfHeight && py >= obj.baseY - obj.h) {
-          burstSakuraTree(obj);
+          if (!obj.blossomed) {
+            blossomSakuraTree(obj);
+          }
         }
       }
 
@@ -3497,9 +3591,24 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
       const trunkW = Math.max(4, tw * 0.18);
       px(g, sx - trunkW * 0.5, sy - th * 0.45, trunkW, th * 0.45, PAL.SAKURA_TRUNK);
       const canopyY = sy - th * 0.68;
-      px(g, sx - tw * 0.48, canopyY - th * 0.24, tw * 0.96, th * 0.44, PAL.SAKURA_DEEP);
-      px(g, sx - tw * 0.42, canopyY - th * 0.28, tw * 0.84, th * 0.36, PAL.SAKURA_MID);
-      px(g, sx - tw * 0.34, canopyY - th * 0.30, tw * 0.58, th * 0.22, PAL.SAKURA_HI);
+
+      if (obj.blossomed) {
+        // Persistent Full-Bloom Sakura Canopy!
+        const expand = 1.12;
+        px(g, sx - tw * 0.52 * expand, canopyY - th * 0.25 * expand, tw * 1.04 * expand, th * 0.46 * expand, PAL.SAKURA_DEEP);
+        px(g, sx - tw * 0.46 * expand, canopyY - th * 0.30 * expand, tw * 0.92 * expand, th * 0.38 * expand, PAL.SAKURA_MID);
+        px(g, sx - tw * 0.38 * expand, canopyY - th * 0.33 * expand, tw * 0.68 * expand, th * 0.25 * expand, PAL.SAKURA_HI);
+        // Sparkling blossom clusters
+        const shimmer = Math.sin(nowMs * 0.005 + obj.treeIndex) * 2 * z;
+        px(g, sx - tw * 0.30, canopyY - th * 0.12 + shimmer, 4 * z, 4 * z, '#ffffff');
+        px(g, sx + tw * 0.18, canopyY - th * 0.22 - shimmer, 4 * z, 4 * z, '#ffffff');
+        px(g, sx - tw * 0.04, canopyY - th * 0.02 + shimmer, 3 * z, 3 * z, PAL.SAKURA_HI);
+      } else {
+        // Dormant / budding sakura canopy prior to collision
+        px(g, sx - tw * 0.44, canopyY - th * 0.22, tw * 0.88, th * 0.40, PAL.SAKURA_BUD_DARK);
+        px(g, sx - tw * 0.38, canopyY - th * 0.26, tw * 0.76, th * 0.32, PAL.SAKURA_BUD_MID);
+        px(g, sx - tw * 0.28, canopyY - th * 0.28, tw * 0.48, th * 0.18, PAL.SAKURA_BUD_HI);
+      }
     }
   }
 
