@@ -188,7 +188,7 @@
     position: fixed;
     top: 46px;
     right: 10px;
-    width: 324px;
+    width: 270px;
     background: rgba(20, 11, 29, 0.96);
     border: 2px solid var(--gold);
     box-shadow: 0 6px 0 rgba(0, 0, 0, 0.85), inset 0 0 0 2px #592e4b;
@@ -231,7 +231,7 @@
     align-items: flex-start;
     gap: 7px;
     font-size: 10px;
-    line-height: 1.3;
+    line-height: 1.35;
     color: var(--text-dim);
     margin-bottom: 6px;
   }
@@ -244,14 +244,14 @@
     color: var(--mint);
   }
 
-  .chk-box {
+  .chk-bullet {
     display: inline-block;
-    min-width: 18px;
+    min-width: 12px;
     font-weight: bold;
     color: var(--gold);
   }
 
-  .chk-item.done .chk-box {
+  .chk-item.done .chk-bullet {
     color: var(--mint);
   }
 
@@ -605,7 +605,7 @@
           <span class="toggle-track"><span class="toggle-thumb"></span></span>
         </button>
 
-        <button id="btnAudioToggle" class="pixel-icon-btn pixel-circle-btn" type="button" title="Toggle Chiptune SFX [M]">
+        <button id="btnAudioToggle" class="pixel-icon-btn pixel-circle-btn" type="button" title="Toggle Traditional Japanese Flute/Koto Audio [M]">
           <canvas id="iconAudioCanvas" width="14" height="14" style="width:14px;height:14px;image-rendering:pixelated;"></canvas>
         </button>
       </div>
@@ -630,6 +630,10 @@
         <div class="metric">
           <span class="metric-lbl">ANGLE</span>
           <span id="hudAngle" class="metric-val">22°</span>
+        </div>
+        <div class="metric">
+          <span class="metric-lbl">ARC</span>
+          <span id="hudArc" class="metric-val">60%</span>
         </div>
         <div class="metric">
           <span class="metric-lbl">SIZE</span>
@@ -658,7 +662,7 @@
         </div>
         <div class="metric">
           <span class="metric-lbl">TORII</span>
-          <span id="hudToriiStatus" class="metric-val sm">CLEAR</span>
+          <span id="hudToriiStatus" class="metric-val sm">READY</span>
           <canvas id="pipTorii" class="pip-canvas" width="64" height="48" title="Click to swap Torii Gate to Main Screen"></canvas>
         </div>
         <div class="metric">
@@ -670,7 +674,7 @@
 
       <div class="sub-group">
         <div class="sub-tag-col">
-          <span class="sub-tag">MONK &amp; ITEM</span>
+          <span class="sub-tag">MONK &amp; POND</span>
           <canvas id="pipKickedItem" class="pip-canvas" width="64" height="48" title="Click to swap Acorn/Koi to Main Screen"></canvas>
         </div>
         <div class="metric">
@@ -679,30 +683,31 @@
           <canvas id="pipMonk" class="pip-canvas" width="64" height="48" title="Click to swap Zen Monk to Main Screen"></canvas>
         </div>
         <div class="metric">
-          <span class="metric-lbl">KASA HAT</span>
-          <span id="hudKasaState" class="metric-val sm">ON HEAD</span>
-          <canvas id="pipKasa" class="pip-canvas" width="64" height="48" title="Click to swap Kasa Hat to Main Screen"></canvas>
+          <span class="metric-lbl">ZEN POND</span>
+          <span id="hudPondState" class="metric-val sm mint">0/3 KOI</span>
+          <canvas id="pipPond" class="pip-canvas" width="64" height="48" title="Click to swap Zen Pond to Main Screen"></canvas>
         </div>
       </div>
     </div>
   </div>
 
+  <!-- Clean Title-Only Mt. Fuji Checklist Pop-up Box -->
   <div id="checklistPopover" class="checklist-popover">
     <div class="chk-header">
-      <span>MT. FUJI (LEVEL 1) CHECKLIST</span>
+      <span>MT. FUJI CHECKLIST</span>
       <button id="btnCloseChecklist" class="chk-close" type="button">X</button>
     </div>
     <div id="chkGoal1" class="chk-item">
-      <span id="chkBox1" class="chk-box">[ ]</span>
-      <span>Thread the Torii Gate &amp; ring the Hanging Bronze Gong</span>
+      <span id="chkBullet1" class="chk-bullet">-</span>
+      <span>Wake the Monk without angering him</span>
     </div>
     <div id="chkGoal2" class="chk-item">
-      <span id="chkBox2" class="chk-box">[ ]</span>
-      <span id="chkText2">Disrupt Sakura blossoms (0/11 trees)</span>
+      <span id="chkBullet2" class="chk-bullet">-</span>
+      <span id="chkText2">Lucky Koi Pond (0/3)</span>
     </div>
     <div id="chkGoal3" class="chk-item">
-      <span id="chkBox3" class="chk-box">[ ]</span>
-      <span>Startle the Meditating Zen Monk with a direct or gong shockwave</span>
+      <span id="chkBullet3" class="chk-bullet">-</span>
+      <span id="chkText3">In Bloom (0/11)</span>
     </div>
     <div id="chkAllDoneBanner" class="chk-complete-banner">
       ★ MT. FUJI SHRINE COMPLETE! ★
@@ -753,7 +758,7 @@
   document.head.appendChild(fallback);
 })(function initGame() {
 // ============================================================================
-// MT. FUJI (LEVEL 1) PHYSICS, HOT SPRING MACAQUE, ACORN/KOI & TORII CONSTANTS
+// MT. FUJI (LEVEL 1) PHYSICS, SHAKUHACHI/KOTO AUDIO, ZEN POND & SLOW-MO CONSTANTS
 // ============================================================================
 const TUNING = {
   INTRO_BLACK_PAUSE_SEC: 0.40,
@@ -772,29 +777,37 @@ const TUNING = {
   PIXELS_PER_FOOT: 7.5,
   PIXELS_PER_METER: 16.0,
 
-  TORII_OFFSET_ON_FLAT: 460,
-  GONG_OFFSET_FROM_TORII: 145,
-  MONK_OFFSET_FROM_GONG: 130,
-  SAKURA_GROVE_OFFSET: 240,
+  ONSEN_POOL_WIDTH: 76,
+  TORII_OFFSET_ON_FLAT: 440,
+  GONG_OFFSET_FROM_TORII: 135,
+  MONK_OFFSET_FROM_GONG: 115,
+  ZEN_POND_OFFSET_FROM_MONK: 65,
+  ZEN_POND_WIDTH: 152,
+  ZEN_POND_DEPTH: 28,
+  SAKURA_GROVE_OFFSET: 260,
   OPPOSITE_SLOPE_RISE_PX: 1220,
   OPPOSITE_SLOPE_SPAN_PX: 1180,
 
-  POWER_RAISE_SPEED: 0.56,
-  ANGLE_SWEEP_SPEED: 68,
   ANGLE_MIN_DEG: 8,
   ANGLE_MAX_DEG: 52,
+  ANGLE_RATE_DEG: 45,
+  ARC_MIN: 0.15,
+  ARC_MAX: 1.0,
+  ARC_RATE: 0.75,
+  POWER_RAISE_SPEED: 0.52,
   MIN_TOSS_SPEED: 11.5,
   MAX_TOSS_SPEED: 34.5,
 
-  ACORN_RX: 15,
-  ACORN_RY: 11.5,
-  ACORN_MASS: 12.5,
+  ACORN_RX: 7.5,
+  ACORN_RY: 5.75,
+  ACORN_MASS: 10.5,
   ACORN_RESTITUTION: 0.08,
   ACORN_FRICTION: 0.0012,
   ACORN_TOSS_MULT: 1.0,
+  ACORN_PROPEL_CUTOFF_FRAC: 0.95,
 
-  KOI_LENGTH: 26,
-  KOI_HEIGHT: 10,
+  KOI_LENGTH: 24,
+  KOI_HEIGHT: 9.5,
   KOI_MASS: 3.8,
   KOI_RESTITUTION: 0.52,
   KOI_FRICTION: 0.002,
@@ -803,24 +816,26 @@ const TUNING = {
   KOI_FLOP_IMPULSE_Y: -7.6,
   KOI_FLOP_IMPULSE_X: 3.4,
 
-  DOWNHILL_SPIN_ACCEL: 0.018,
   SLOWMO_START_FRACTION: 0.80,
-  SLOWMO_APPROACH_SCALE: 0.35,
-  SLOWMO_SHRINE_SCALE: 0.22,
-  SLOWMO_SMOOTH_RATE: 8.5,
+  SLOWMO_APPROACH_SCALE: 0.33,
+  SLOWMO_TORII_GONG_SCALE: 0.15,
+  SLOWMO_MONK_SCALE: 0.33,
+  FAST_FORWARD_CATCHUP_SCALE: 1.75,
+  FAST_FORWARD_DURATION_SEC: 0.65,
+  SLOWMO_SMOOTH_RATE: 9.5,
 
-  MONK_ALERT_HOLD_SEC: 2.35,
+  DOWNHILL_SPIN_ACCEL: 0.018,
 
   CAMERA_LERP_BALL: 0.13,
-  CAMERA_LERP_SHRINE: 0.14,
+  CAMERA_LERP_SHRINE: 0.16,
   CAMERA_LERP_WIDESHOT: 0.09,
   ZOOM_SUMMIT: 0.94,
-  ZOOM_SHRINE_LOCK: 0.80,
+  ZOOM_SHRINE_LOCK: 0.72,
   PETAL_COUNT: 115
 };
 
 // ============================================================================
-// PROCEDURAL 16-BIT JAPANESE PENTATONIC & SHRINE CHIPTUNE AUDIO ENGINE
+// PROCEDURAL TRADITIONAL JAPANESE SHAKUHACHI FLUTE, KOTO STRINGS & BAMBOO FOUNTAIN AUDIO
 // ============================================================================
 const ChiptuneAudio = (() => {
   let audioCtx = null;
@@ -837,6 +852,12 @@ const ChiptuneAudio = (() => {
   let surfaceGain = null;
   let surfaceFilter = null;
   let noiseBuffer = null;
+
+  const FLUTE_NOTES = [293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99];
+  const KOTO_NOTES  = [146.83, 164.81, 196.00, 220.00, 261.63, 293.66, 329.63, 392.00];
+  let fluteTimer = 1.2;
+  let kotoTimer = 0.6;
+  let bambooDripTimer = 2.4;
 
   function createNoiseBuffer(aCtx) {
     const length = aCtx.sampleRate * 2;
@@ -895,9 +916,9 @@ const ChiptuneAudio = (() => {
     windSrc.buffer = noiseBuffer;
     windSrc.loop = true;
 
-    windFilter = createBiquad(audioCtx, 'bandpass', 520, 2.4);
+    windFilter = createBiquad(audioCtx, 'bandpass', 480, 2.6);
     windGain = audioCtx.createGain();
-    windGain.gain.value = 0.05;
+    windGain.gain.value = 0.032;
 
     windSrc.connect(windFilter);
     windFilter.connect(windGain);
@@ -931,7 +952,69 @@ const ChiptuneAudio = (() => {
     setMuted(!muted);
   }
 
-  function updateContinuous(params) {
+  function triggerShakuhachiBreathNote(freq, dur = 1.45) {
+    if (!initialized || !audioCtx || muted) return;
+    const t0 = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq * 0.94, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.18);
+    osc.frequency.setValueAtTime(freq, t0 + dur * 0.72);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.97, t0 + dur);
+
+    const vib = audioCtx.createOscillator();
+    const vibGain = audioCtx.createGain();
+    vib.frequency.value = 5.2;
+    vibGain.gain.value = 3.5;
+    vib.connect(vibGain);
+    vibGain.connect(osc.frequency);
+    vib.start(t0);
+    vib.stop(t0 + dur + 0.05);
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.001, t0);
+    g.gain.linearRampToValueAtTime(0.075, t0 + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+    osc.connect(g);
+    g.connect(globalFilter);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.05);
+
+    playNoiseBurst('bandpass', freq * 2.1, 4.5, 0.35, 0.025, 0.02);
+  }
+
+  function triggerKotoPluck(freq, dur = 0.85) {
+    if (!initialized || !audioCtx || muted) return;
+    const t0 = audioCtx.currentTime;
+
+    const osc = audioCtx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(freq * 1.03, t0);
+    osc.frequency.exponentialRampToValueAtTime(freq, t0 + 0.06);
+
+    const lp = createBiquad(audioCtx, 'lowpass', freq * 4.5, 2.2);
+    lp.frequency.exponentialRampToValueAtTime(freq * 1.2, t0 + dur);
+
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.085, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+
+    osc.connect(lp);
+    lp.connect(g);
+    g.connect(globalFilter);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.02);
+  }
+
+  function triggerBambooFountainClack() {
+    if (!initialized || !audioCtx || muted) return;
+    playTone('triangle', 420, 290, 0.055, 0.055, 0);
+    playTone('sine', 1180, 1520, 0.045, 0.03, 0.04);
+  }
+
+  function updateContinuous(dt, params) {
     if (!initialized || !audioCtx || muted) return;
     const now = audioCtx.currentTime;
 
@@ -945,16 +1028,42 @@ const ChiptuneAudio = (() => {
       lfoDepthGain.gain.setTargetAtTime(0, now, 0.08);
     }
 
-    const windFreq = 450 + Math.sin(now * 0.6) * 130 + params.airSpeed * 10;
+    fluteTimer -= dt;
+    if (fluteTimer <= 0) {
+      const fNote = FLUTE_NOTES[Math.floor(Math.random() * FLUTE_NOTES.length)];
+      triggerShakuhachiBreathNote(fNote, 1.3 + Math.random() * 0.8);
+      fluteTimer = 2.6 + Math.random() * 2.8;
+    }
+
+    kotoTimer -= dt;
+    if (kotoTimer <= 0) {
+      const kNote = KOTO_NOTES[Math.floor(Math.random() * KOTO_NOTES.length)];
+      triggerKotoPluck(kNote, 0.75 + Math.random() * 0.45);
+      if (Math.random() > 0.55) {
+        const kNote2 = KOTO_NOTES[Math.floor(Math.random() * KOTO_NOTES.length)];
+        setTimeout(() => triggerKotoPluck(kNote2, 0.7), 220);
+      }
+      kotoTimer = 1.8 + Math.random() * 2.4;
+    }
+
+    if (params.nearShrine) {
+      bambooDripTimer -= dt;
+      if (bambooDripTimer <= 0) {
+        triggerBambooFountainClack();
+        bambooDripTimer = 2.8 + Math.random() * 1.6;
+      }
+    }
+
+    const windFreq = 440 + Math.sin(now * 0.6) * 120 + params.airSpeed * 8;
     windFilter.frequency.setTargetAtTime(windFreq, now, 0.15);
-    windGain.gain.setTargetAtTime(params.inCutscene ? 0.035 : 0.055, now, 0.15);
+    windGain.gain.setTargetAtTime(0.032, now, 0.15);
 
     if (params.onGround && params.speed > 1.2 && !params.isKoi) {
       surfaceFilter.type = 'lowpass';
       const ashShift = params.ashFrac * 180;
       surfaceFilter.frequency.setTargetAtTime(260 + ashShift + params.speed * 7, now, 0.06);
       surfaceFilter.Q.setTargetAtTime(1.8, now, 0.06);
-      const rollVol = Math.min(0.32, 0.06 + (params.speed / 28) * 0.24);
+      const rollVol = Math.min(0.30, 0.05 + (params.speed / 28) * 0.22);
       surfaceGain.gain.setTargetAtTime(rollVol, now, 0.05);
     } else {
       surfaceGain.gain.setTargetAtTime(0.0, now, 0.05);
@@ -1023,6 +1132,12 @@ const ChiptuneAudio = (() => {
       playTone('triangle', 240, 490, 0.09, 0.18);
       playNoiseBurst('bandpass', 1500, 2.2, 0.08, 0.14);
     },
+    playPondSplash: () => {
+      ensureStarted();
+      playNoiseBurst('bandpass', 950, 1.3, 0.28, 0.26);
+      playTone('sine', 480, 760, 0.12, 0.16, 0.04);
+      playTone('sine', 640, 980, 0.14, 0.14, 0.11);
+    },
     playToriiWoodHit: (speed) => {
       ensureStarted();
       const v = Math.min(0.32, 0.12 + speed * 0.01);
@@ -1037,11 +1152,17 @@ const ChiptuneAudio = (() => {
       playTone('triangle', 587.33, 582.0, 0.75, 0.12);
       playNoiseBurst('bandpass', 2200, 3.0, 0.14, 0.20);
     },
-    playMonkStartle: () => {
+    playMonkBow: () => {
       ensureStarted();
-      playTone('square', 880, 1318.5, 0.08, 0.18, 0.0);
-      playTone('square', 1318.5, 1760, 0.14, 0.18, 0.07);
-      playTone('triangle', 220, 440, 0.22, 0.20, 0.0);
+      triggerKotoPluck(293.66, 0.9);
+      setTimeout(() => triggerKotoPluck(440.00, 1.0), 110);
+      setTimeout(() => triggerKotoPluck(587.33, 1.2), 220);
+    },
+    playMonkAngry: () => {
+      ensureStarted();
+      playTone('square', 880, 1318.5, 0.08, 0.20, 0.0);
+      playTone('square', 1318.5, 1760, 0.14, 0.20, 0.07);
+      playTone('sawtooth', 165, 110, 0.26, 0.22, 0.02);
     },
     playSakuraRustle: () => {
       ensureStarted();
@@ -1123,10 +1244,16 @@ const PAL = {
   ASH_DARK: '#292430',
   BASALT_VOID: '#14101a',
 
-  ONSEN_STEAM: 'rgba(255, 245, 250, 0.55)',
   ONSEN_WATER_HI: '#7ef9ff',
   ONSEN_WATER_MID: '#2ec4d6',
   ONSEN_WATER_DEEP: '#17758a',
+
+  ZEN_POND_HI: '#9efcff',
+  ZEN_POND_MID: '#26a6bd',
+  ZEN_POND_DEEP: '#10596e',
+  BAMBOO_HI: '#8ce063',
+  BAMBOO_MID: '#4e9e35',
+  BAMBOO_DARK: '#295c1b',
 
   MACAQUE_FUR_HI: '#c9b39b',
   MACAQUE_FUR_MID: '#9c836b',
@@ -1219,7 +1346,7 @@ const PIP_SLOTS = [
   { key: 'torii',      label: 'TORII GATE',  canvasId: 'pipTorii',      statId: null, zoom: 0.68 },
   { key: 'gong',       label: 'BRONZE GONG', canvasId: 'pipGong',       statId: null, zoom: 0.90 },
   { key: 'monk',       label: 'ZEN MONK',    canvasId: 'pipMonk',       statId: null, zoom: 0.85 },
-  { key: 'kasa',       label: 'KASA HAT',    canvasId: 'pipKasa',       statId: null, zoom: 1.15 }
+  { key: 'pond',       label: 'ZEN POND',    canvasId: 'pipPond',       statId: null, zoom: 0.88 }
 ];
 
 const mountainPipCanvas = document.getElementById('pipMountainView');
@@ -1301,8 +1428,13 @@ const SLOWMO_TRIGGER_X = TUNING.SLOPE_ORIGIN_X + TUNING.MOUNTAIN_SLOPE_LENGTH * 
 const TORII_X = FLAT_START_X + TUNING.TORII_OFFSET_ON_FLAT;
 const GONG_X = TORII_X + TUNING.GONG_OFFSET_FROM_TORII;
 const MONK_X = GONG_X + TUNING.MONK_OFFSET_FROM_GONG;
-const OPPOSITE_SLOPE_START_X = MONK_X + TUNING.SAKURA_GROVE_OFFSET;
+const ZEN_POND_START_X = MONK_X + TUNING.ZEN_POND_OFFSET_FROM_MONK;
+const ZEN_POND_END_X = ZEN_POND_START_X + TUNING.ZEN_POND_WIDTH;
+const OPPOSITE_SLOPE_START_X = ZEN_POND_END_X + TUNING.SAKURA_GROVE_OFFSET;
 const COURSE_END_X = OPPOSITE_SLOPE_START_X + TUNING.OPPOSITE_SLOPE_SPAN_PX;
+
+const ACORN_PROPEL_CUTOFF_X =
+  TUNING.CLIFF_LIP_X + (MONK_X - TUNING.CLIFF_LIP_X) * TUNING.ACORN_PROPEL_CUTOFF_FRAC;
 
 let gamePhase = 'CUTSCENE';
 let cutsceneElapsed = 0;
@@ -1314,35 +1446,49 @@ let wideViewMode = false;
 let menuModalOpen = false;
 let menuSelectionIndex = 1;
 
+// Mt. Fuji 3-Goal Checklist State (Persists across runs in this single load-in!)
 const levelChecklist = {
-  gongRungUnderTorii: false,
-  sakuraBlossomsDisrupted: false,
-  monkStartled: false
+  wakeMonkCalmly: false,
+  luckyKoiCount: 0,
+  luckyKoiComplete: false,
+  hitSakuraIndices: new Set(),
+  inBloomComplete: false
 };
 let checklistOpen = false;
 
+let selectedAngleDeg = 22;
+let selectedArc = 0.60;
 let powerTapStep = 0;
 let raisingPower = 0;
-let oscillatingAngleDeg = 22;
-let angleSweepDir = 1;
 let macaqueRiseFrac = 0;
 let macaqueFlickTimer = 0;
 
 let projectileBody = null;
+let projectileNulled = false;
 let projHalfHeight = TUNING.ACORN_RY;
 let prevProjX = 0;
 let onGroundFrames = 0;
 let koiFlopTimer = 0;
+
+let slowMoStage = 'FULL_SPEED';
 let slowMoScale = 1.0;
 let simTimeScale = 1.0;
+let shrineCollidedThisRun = false;
+let bypassedShrineFastForward = false;
+let fastForwardTimer = 0;
 
 let toriiGate = null;
 let bronzeGong = null;
 let zenMonk = null;
+let zenPond = null;
+let gongDropActive = false;
+let gongDropVy = 0;
+
 let shrineScenery = [];
 let sakuraPetals = [];
 let steamPuffs = [];
 let dustParticles = [];
+let valleySparkles = [];
 
 let maxSlopeDistMeters = 0;
 let terrainPts = [];
@@ -1356,7 +1502,7 @@ const mountainCam = {
   zoom: 1.0
 };
 
-const keys = { left: false, right: false };
+const keys = { up: false, down: false, left: false, right: false };
 
 // ============================================================================
 // CONCAVE STRATOVOLCANO SLOPE PROFILE
@@ -1413,7 +1559,7 @@ function getSlopeAngleAt(x) {
 
 function getMountainWideShot(viewW, viewH) {
   const minX = TUNING.CLIFF_LIP_X - 280;
-  const maxX = MONK_X + 360;
+  const maxX = ZEN_POND_END_X + 340;
   const minY = TUNING.CLIFF_TOP_Y - 160;
   const maxY = getFlatFloorY() + 180;
 
@@ -1441,6 +1587,19 @@ function getShrineArenaWideShot(viewW, viewH) {
     x: (leftBoundX + rightBoundX) * 0.5,
     y: flatY - visibleWorldH * 0.34,
     zoom: zoomForShrine
+  };
+}
+
+function getShrineCenteredFrame(viewW) {
+  const leftEdge = TORII_X - 55;
+  const rightEdge = ZEN_POND_END_X + 65;
+  const span = rightEdge - leftEdge;
+  const fitZoom = Math.min(0.84, Math.max(0.56, (viewW * 0.90) / span));
+  return {
+    x: (leftEdge + rightEdge) * 0.5,
+    y: getFlatFloorY() - 44,
+    zoom: fitZoom,
+    leftEdge
   };
 }
 
@@ -1491,7 +1650,7 @@ function buildScenicLayers(rng) {
 }
 
 // ============================================================================
-// BASE CAMP SHRINE PROPS (TORII GATE, BRONZE GONG, ZEN MONK & SAKURA GROVE)
+// BASE CAMP SHRINE PROPS
 // ============================================================================
 function spawnMtFujiShrineProps() {
   if (toriiGate && toriiGate.crossbeamBody) World.remove(engine.world, toriiGate.crossbeamBody);
@@ -1520,6 +1679,7 @@ function spawnMtFujiShrineProps() {
     groundY: flatY,
     crossbeamBody,
     gapClearance,
+    passedThrough: false,
     blocked: false
   };
 
@@ -1555,8 +1715,9 @@ function spawnMtFujiShrineProps() {
     x: MONK_X,
     groundY: flatY,
     sensorBody: monkSensor,
-    startled: false,
-    alertTimer: 0,
+    state: 'MEDITATE',
+    standFrac: 0,
+    bowAngle: 0,
     headTilt: 0,
     kasaOffsetY: 0,
     kasaVelY: 0,
@@ -1564,9 +1725,22 @@ function spawnMtFujiShrineProps() {
     shockwaves: []
   };
 
+  zenPond = {
+    startX: ZEN_POND_START_X,
+    endX: ZEN_POND_END_X,
+    width: TUNING.ZEN_POND_WIDTH,
+    depth: TUNING.ZEN_POND_DEPTH,
+    groundY: flatY,
+    inPond: false,
+    pondMode: null,
+    swimDir: 1,
+    dripTimer: 0.4,
+    waterDrops: []
+  };
+
   const basaltSpecs = [
-    { x: MONK_X + 95,  w: 36, h: 28, r: 9 },
-    { x: MONK_X + 125, w: 28, h: 22, r: 7 }
+    { x: ZEN_POND_END_X + 65, w: 36, h: 28, r: 9 },
+    { x: ZEN_POND_END_X + 95, w: 28, h: 22, r: 7 }
   ];
   for (const bs of basaltSpecs) {
     const bBody = Bodies.rectangle(bs.x, flatY - bs.h * 0.46, bs.w, bs.h, {
@@ -1588,7 +1762,7 @@ function spawnMtFujiShrineProps() {
   }
 
   const sakuraPositions = [
-    MONK_X + 165,
+    ZEN_POND_END_X + 145,
     OPPOSITE_SLOPE_START_X + 85,
     OPPOSITE_SLOPE_START_X + 195,
     OPPOSITE_SLOPE_START_X + 305,
@@ -1615,6 +1789,7 @@ function spawnMtFujiShrineProps() {
     World.add(engine.world, tBody);
     shrineScenery.push({
       kind: 'SAKURA',
+      treeIndex: i,
       body: tBody,
       x: tx,
       baseY: ty,
@@ -1626,45 +1801,92 @@ function spawnMtFujiShrineProps() {
   }
 }
 
-function triggerGongRing(impactSpeed = 18) {
-  if (!bronzeGong) return;
-  const firstRing = !bronzeGong.rung;
+function triggerGongImpactAndComicDrop(impactSpeed = 18) {
+  if (!bronzeGong || bronzeGong.rung) return;
   bronzeGong.rung = true;
+  shrineCollidedThisRun = true;
+  slowMoStage = 'COLLIDED_FULL';
   bronzeGong.swingVel = Math.min(0.45, 0.18 + impactSpeed * 0.01);
 
   ChiptuneAudio.playBronzeGong();
-  shakeAmount = Math.max(shakeAmount, 10);
+  shakeAmount = Math.max(shakeAmount, 9);
   document.getElementById('hudGongStatus').textContent = 'RESONATING';
 
   bronzeGong.rings.push({ r: 14, maxR: 260, alpha: 1.0, speed: 240 });
   bronzeGong.rings.push({ r: 6,  maxR: 210, alpha: 0.85, speed: 185 });
 
-  triggerZenMonkStartle();
-
-  if (firstRing) {
-    evaluateMtFujiChecklist();
+  if (projectileBody) {
+    Body.setStatic(projectileBody, true);
+    Body.setVelocity(projectileBody, { x: 0, y: 0 });
+    Body.setAngularVelocity(projectileBody, 0);
+    gongDropActive = true;
+    gongDropVy = 0.35;
   }
-}
 
-function triggerZenMonkStartle() {
-  if (!zenMonk || zenMonk.startled) return;
-  zenMonk.startled = true;
-  zenMonk.alertTimer = 0;
-  zenMonk.kasaVelY = -5.8;
-
-  ChiptuneAudio.playMonkStartle();
-  document.getElementById('hudMonkState').textContent = 'ALERT (!)';
-  document.getElementById('hudKasaState').textContent = 'STARTLED';
-
-  zenMonk.shockwaves.push({ r: 10, maxR: 135, alpha: 1.0, speed: 210 });
-  zenMonk.shockwaves.push({ r: 4,  maxR: 105, alpha: 0.85, speed: 155 });
+  if (zenMonk && zenMonk.state === 'MEDITATE') {
+    zenMonk.state = 'AWAKE';
+    document.getElementById('hudMonkState').textContent = 'AWAKE (BOW)';
+    ChiptuneAudio.playMonkBow();
+    zenMonk.shockwaves.push({ r: 10, maxR: 115, alpha: 0.85, speed: 165 });
+  }
 
   evaluateMtFujiChecklist();
+}
+
+function triggerZenMonkDirectHit() {
+  if (!zenMonk) return;
+  shrineCollidedThisRun = true;
+  slowMoStage = 'COLLIDED_FULL';
+  gongDropActive = false;
+
+  if (zenMonk.state !== 'ANGRY') {
+    zenMonk.state = 'ANGRY';
+    zenMonk.kasaVelY = -6.2;
+    ChiptuneAudio.playMonkAngry();
+    document.getElementById('hudMonkState').textContent = 'ANGRY (!)';
+    zenMonk.shockwaves.push({ r: 10, maxR: 145, alpha: 1.0, speed: 220 });
+    zenMonk.shockwaves.push({ r: 4,  maxR: 110, alpha: 0.85, speed: 165 });
+  }
+
+  evaluateMtFujiChecklist();
+}
+
+function enterZenPond(isKoi) {
+  if (!zenPond || zenPond.inPond) return;
+  zenPond.inPond = true;
+  shrineCollidedThisRun = true;
+  slowMoStage = 'COLLIDED_FULL';
+  gongDropActive = false;
+
+  ChiptuneAudio.playPondSplash();
+  spawnAshOrSnowBurst(projectileBody.position.x, zenPond.groundY - 2, 10, 3.8);
+
+  if (isKoi) {
+    zenPond.pondMode = 'SWIM';
+    zenPond.swimDir = 1;
+    Body.setStatic(projectileBody, true);
+    Body.setVelocity(projectileBody, { x: 0, y: 0 });
+    Body.setAngularVelocity(projectileBody, 0);
+    Body.setAngle(projectileBody, 0);
+
+    levelChecklist.luckyKoiCount = Math.min(3, levelChecklist.luckyKoiCount + 1);
+    document.getElementById('hudPondState').textContent = `${levelChecklist.luckyKoiCount}/3 KOI`;
+    evaluateMtFujiChecklist();
+  } else {
+    zenPond.pondMode = 'SINK';
+    Body.setStatic(projectileBody, true);
+    Body.setVelocity(projectileBody, { x: 0, y: 0 });
+    Body.setAngularVelocity(projectileBody, 0);
+    document.getElementById('hudPondState').textContent = 'ACORN SUNK';
+  }
 }
 
 function burstSakuraTree(treeObj) {
   if (!treeObj || treeObj.blossomsBurst) return;
   treeObj.blossomsBurst = true;
+  shrineCollidedThisRun = true;
+  slowMoStage = 'COLLIDED_FULL';
+  levelChecklist.hitSakuraIndices.add(treeObj.treeIndex);
   ChiptuneAudio.playSakuraRustle();
 
   for (let i = 0; i < 24; i++) {
@@ -1688,24 +1910,32 @@ function burstSakuraTree(treeObj) {
 function evaluateMtFujiChecklist() {
   let newlyCompleted = false;
 
-  if (!levelChecklist.gongRungUnderTorii && bronzeGong && bronzeGong.rung) {
-    levelChecklist.gongRungUnderTorii = true;
+  // Goal 1: Wake the Monk without angering him
+  if (
+    !levelChecklist.wakeMonkCalmly &&
+    toriiGate && toriiGate.passedThrough &&
+    bronzeGong && bronzeGong.rung &&
+    zenMonk && zenMonk.state === 'AWAKE'
+  ) {
+    levelChecklist.wakeMonkCalmly = true;
     newlyCompleted = true;
   }
 
-  const trees = shrineScenery.filter((o) => o.isSakuraTree);
-  const burstCount = trees.filter((o) => o.blossomsBurst).length;
-  const targetCount = Math.ceil(trees.length * 0.82);
+  // Goal 2: Lucky Koi Pond (x/3)
   document.getElementById('chkText2').textContent =
-    `Disrupt Sakura blossoms (${burstCount}/${trees.length} trees)`;
-
-  if (!levelChecklist.sakuraBlossomsDisrupted && trees.length > 0 && burstCount >= targetCount) {
-    levelChecklist.sakuraBlossomsDisrupted = true;
+    `Lucky Koi Pond (${levelChecklist.luckyKoiCount}/3)`;
+  if (!levelChecklist.luckyKoiComplete && levelChecklist.luckyKoiCount >= 3) {
+    levelChecklist.luckyKoiComplete = true;
     newlyCompleted = true;
   }
 
-  if (!levelChecklist.monkStartled && zenMonk && zenMonk.startled) {
-    levelChecklist.monkStartled = true;
+  // Goal 3: In Bloom (x/Tree count) — all cherry blossom trees hit in a single load-in
+  const totalSakura = shrineScenery.filter((o) => o.isSakuraTree).length;
+  const hitSakura = levelChecklist.hitSakuraIndices.size;
+  document.getElementById('chkText3').textContent =
+    `In Bloom (${hitSakura}/${totalSakura})`;
+  if (!levelChecklist.inBloomComplete && totalSakura > 0 && hitSakura >= totalSakura) {
+    levelChecklist.inBloomComplete = true;
     newlyCompleted = true;
   }
 
@@ -1716,28 +1946,52 @@ function evaluateMtFujiChecklist() {
 }
 
 function syncChecklistUI() {
-  const g1 = levelChecklist.gongRungUnderTorii;
-  const g2 = levelChecklist.sakuraBlossomsDisrupted;
-  const g3 = levelChecklist.monkStartled;
+  const g1 = levelChecklist.wakeMonkCalmly;
+  const g2 = levelChecklist.luckyKoiComplete;
+  const g3 = levelChecklist.inBloomComplete;
   const doneCount = (g1 ? 1 : 0) + (g2 ? 1 : 0) + (g3 ? 1 : 0);
 
   document.getElementById('hudChecklistCount').textContent = `${doneCount}/3`;
   document.getElementById('btnChecklist').classList.toggle('complete', doneCount === 3);
 
   document.getElementById('chkGoal1').classList.toggle('done', g1);
-  document.getElementById('chkBox1').textContent = g1 ? '[✓]' : '[ ]';
+  document.getElementById('chkBullet1').textContent = g1 ? '✓' : '-';
 
   document.getElementById('chkGoal2').classList.toggle('done', g2);
-  document.getElementById('chkBox2').textContent = g2 ? '[✓]' : '[ ]';
+  document.getElementById('chkBullet2').textContent = g2 ? '✓' : '-';
 
   document.getElementById('chkGoal3').classList.toggle('done', g3);
-  document.getElementById('chkBox3').textContent = g3 ? '[✓]' : '[ ]';
+  document.getElementById('chkBullet3').textContent = g3 ? '✓' : '-';
 
   document.getElementById('chkAllDoneBanner').classList.toggle('visible', doneCount === 3);
 }
 
 // ============================================================================
-// PROJECTILE SPAWNING (GIANT ACORN <-> LIVE KOI FISH)
+// OFF-SCREEN PAST BACKWALL / BACKSLOPE -> FADE & TWINKLE IN PARALLAX, STOP RENDERING
+// ============================================================================
+function checkOffscreenPastBackwall() {
+  if (!projectileBody || projectileNulled) return;
+  if (projectileBody.position.x > COURSE_END_X + 35) {
+    projectileNulled = true;
+    Body.setStatic(projectileBody, true);
+    Body.setVelocity(projectileBody, { x: 0, y: 0 });
+    Body.setAngularVelocity(projectileBody, 0);
+
+    valleySparkles.push({
+      normX: 0.78 + Math.random() * 0.12,
+      normY: 0.24 + Math.random() * 0.20,
+      vx: 0.045 + Math.random() * 0.03,
+      vy: -0.025 - Math.random() * 0.02,
+      color: activeProjectileType === 'KOI' ? PAL.KOI_ORANGE : PAL.ACORN_NUT_HI,
+      life: 2.3,
+      maxLife: 2.3,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+// ============================================================================
+// PROJECTILE SPAWNING (GIANT ACORN [HALF SIZE] <-> LIVE KOI FISH)
 // ============================================================================
 function spawnProjectileAtCraterRim() {
   if (projectileBody) {
@@ -1745,6 +1999,7 @@ function spawnProjectileAtCraterRim() {
     projectileBody = null;
   }
 
+  projectileNulled = false;
   const startX = TUNING.CLIFF_LIP_X - 36;
 
   if (activeProjectileType === 'KOI') {
@@ -1798,17 +2053,26 @@ function spawnProjectileAtCraterRim() {
 
 function resetRun(playIntroCutscene = false) {
   dustParticles = [];
+  valleySparkles = [];
   maxSlopeDistMeters = 0;
   mainViewportTarget = 'MOUNTAIN';
+
+  slowMoStage = 'FULL_SPEED';
   slowMoScale = 1.0;
   simTimeScale = 1.0;
   engine.timing.timeScale = 1.0;
 
+  shrineCollidedThisRun = false;
+  bypassedShrineFastForward = false;
+  fastForwardTimer = 0;
+  gongDropActive = false;
+  gongDropVy = 0;
+
   document.getElementById('subHudBar').classList.remove('pip-active');
-  document.getElementById('hudToriiStatus').textContent = 'CLEAR';
+  document.getElementById('hudToriiStatus').textContent = 'READY';
   document.getElementById('hudGongStatus').textContent = 'SILENT';
   document.getElementById('hudMonkState').textContent = 'MEDITATE';
-  document.getElementById('hudKasaState').textContent = 'ON HEAD';
+  document.getElementById('hudPondState').textContent = `${levelChecklist.luckyKoiCount}/3 KOI`;
 
   spawnMtFujiShrineProps();
   spawnProjectileAtCraterRim();
@@ -1817,8 +2081,6 @@ function resetRun(playIntroCutscene = false) {
   koiFlopTimer = 0;
   powerTapStep = 0;
   raisingPower = 0;
-  oscillatingAngleDeg = 22;
-  angleSweepDir = 1;
   macaqueRiseFrac = 0;
   macaqueFlickTimer = 0;
   cutsceneElapsed = 0;
@@ -1862,6 +2124,7 @@ function buildMountainCourse() {
   Composite.clear(engine.world, false);
   terrainPts = [];
   dustParticles = [];
+  valleySparkles = [];
   shrineScenery = [];
   maxSlopeDistMeters = 0;
 
@@ -1908,7 +2171,7 @@ function buildMountainCourse() {
     const nx = -Math.sin(angle);
     const ny = Math.cos(angle);
 
-    const segFriction = isFlatOrOpposite ? 0.24 : 0.002 + ashFrac * 0.018;
+    const segFriction = isFlatOrOpposite ? 0.28 : 0.002 + ashFrac * 0.018;
 
     const seg = Bodies.rectangle(
       midX + nx * (slabH * 0.5),
@@ -1939,7 +2202,7 @@ function buildMountainCourse() {
 // ANTI-CLIPPING SURFACE GUARD
 // ============================================================================
 function enforceAntiClippingFloorGuard() {
-  if (!projectileBody || projectileBody.isStatic) return;
+  if (!projectileBody || projectileBody.isStatic || projectileNulled) return;
   const bx = projectileBody.position.x;
   if (bx >= TUNING.SLOPE_ORIGIN_X && bx <= COURSE_END_X) {
     const surfY = getSlopeElevation(bx);
@@ -1962,7 +2225,7 @@ function enforceAntiClippingFloorGuard() {
 }
 
 // ============================================================================
-// TWO-TAP HOT SPRING MACAQUE CONTROLS & POWER BAR UI
+// ARROW-KEY AIMING PROJECTION & TWO-TAP HOT SPRING MACAQUE POWER BAR
 // ============================================================================
 function renderItemBoxIcon() {
   const g = itemBoxCtx;
@@ -1973,9 +2236,9 @@ function renderItemBoxIcon() {
   g.save();
   g.translate(w * 0.5, h * 0.5);
   if (activeProjectileType === 'ACORN') {
-    drawGiantAcornSprite(g, 1.35, -0.25);
+    drawGiantAcornSprite(g, 2.2, -0.25);
   } else {
-    drawLiveKoiSprite(g, 1.35, 0, performance.now());
+    drawLiveKoiSprite(g, 1.4, 0, performance.now());
   }
   g.restore();
 }
@@ -1985,7 +2248,8 @@ function updatePowerBarUI() {
   const marker = document.getElementById('lockMarker');
 
   document.getElementById('hudPowerPct').textContent = `${Math.round(raisingPower * 100)}%`;
-  document.getElementById('hudAngle').textContent = `${Math.round(oscillatingAngleDeg)}°`;
+  document.getElementById('hudAngle').textContent = `${Math.round(selectedAngleDeg)}°`;
+  document.getElementById('hudArc').textContent = `${Math.round(selectedArc * 100)}%`;
 
   if (gamePhase !== 'AIM') {
     dock.classList.add('hidden');
@@ -2026,7 +2290,7 @@ function handleButtonA() {
     ChiptuneAudio.playMacaqueRise();
     updatePowerBarUI();
   } else if (powerTapStep === 1) {
-    tossProjectileOverCraterRim(Math.max(0.10, raisingPower), oscillatingAngleDeg);
+    tossProjectileOverCraterRim(Math.max(0.10, raisingPower));
   }
 }
 
@@ -2048,21 +2312,24 @@ function handleButtonB() {
   }
 }
 
-function tossProjectileOverCraterRim(lockedPower, lockedAngleDeg) {
+function tossProjectileOverCraterRim(lockedPower) {
   gamePhase = 'ROLLING';
+  slowMoStage = 'FULL_SPEED';
   powerTapStep = 0;
   macaqueFlickTimer = 1.0;
 
   ChiptuneAudio.playMacaqueFlick(lockedPower);
 
   const isKoi = activeProjectileType === 'KOI';
-  const rad = (lockedAngleDeg * Math.PI) / 180;
+  const powerMix = Math.min(1, lockedPower * 0.85 + selectedArc * 0.22);
+  const rad = (selectedAngleDeg * Math.PI) / 180;
   const tossSpd =
-    (TUNING.MIN_TOSS_SPEED + lockedPower * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
+    (TUNING.MIN_TOSS_SPEED + powerMix * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
     (isKoi ? TUNING.KOI_TOSS_MULT : TUNING.ACORN_TOSS_MULT);
+  const arcReach = 0.84 + selectedArc * 0.36;
 
-  const vx = Math.cos(rad) * tossSpd * 1.12;
-  const vy = -Math.sin(rad) * tossSpd * 0.90;
+  const vx = Math.cos(rad) * tossSpd * arcReach;
+  const vy = -Math.sin(rad) * tossSpd * 0.85;
 
   Body.setStatic(projectileBody, false);
   Body.setVelocity(projectileBody, { x: vx, y: vy });
@@ -2071,17 +2338,17 @@ function tossProjectileOverCraterRim(lockedPower, lockedAngleDeg) {
     Body.setAngle(projectileBody, -rad * 0.6);
     Body.setAngularVelocity(projectileBody, 0.08);
   } else {
-    const steepWobble = lockedAngleDeg > 34 ? 0.34 : 0.14;
+    const steepWobble = selectedAngleDeg > 34 ? 0.34 : 0.14;
     Body.setAngularVelocity(projectileBody, steepWobble);
   }
 
   prevProjX = projectileBody.position.x;
-  shakeAmount = 5 + lockedPower * 4;
+  shakeAmount = 5 + powerMix * 4;
   updatePowerBarUI();
 }
 
 // ============================================================================
-// COLLISION LISTENERS (TORII CROSSBEAM, BRONZE GONG, ZEN MONK & SAKURA TREES)
+// COLLISION LISTENERS
 // ============================================================================
 function spawnAshOrSnowBurst(x, y, count = 6, maxSpd = 3.5) {
   const ashFrac = getSlopeFraction(x);
@@ -2105,7 +2372,7 @@ function spawnAshOrSnowBurst(x, y, count = 6, maxSpd = 3.5) {
 }
 
 Events.on(engine, 'collisionActive', (event) => {
-  if (!projectileBody || gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  if (!projectileBody || projectileNulled || gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
   for (const pair of event.pairs) {
     const a = pair.bodyA.parent || pair.bodyA;
     const b = pair.bodyB.parent || pair.bodyB;
@@ -2120,7 +2387,7 @@ Events.on(engine, 'collisionActive', (event) => {
 });
 
 Events.on(engine, 'collisionStart', (event) => {
-  if (gamePhase === 'AIM' || gamePhase === 'CUTSCENE') return;
+  if (gamePhase === 'AIM' || gamePhase === 'CUTSCENE' || projectileNulled) return;
   for (const pair of event.pairs) {
     const a = pair.bodyA.parent || pair.bodyA;
     const b = pair.bodyB.parent || pair.bodyB;
@@ -2131,18 +2398,37 @@ Events.on(engine, 'collisionStart', (event) => {
 
     if (other.label === 'toriiCrossbeam') {
       toriiGate.blocked = true;
+      shrineCollidedThisRun = true;
+      slowMoStage = 'COLLIDED_FULL';
       document.getElementById('hudToriiStatus').textContent = 'BLOCKED!';
       ChiptuneAudio.playToriiWoodHit(spd);
       shakeAmount = Math.max(shakeAmount, 9);
       spawnAshOrSnowBurst(projectileBody.position.x, projectileBody.position.y, 12, 4.5);
+
+      if (activeProjectileType === 'ACORN' && projectileBody.position.x >= ACORN_PROPEL_CUTOFF_X) {
+        Body.setVelocity(projectileBody, {
+          x: projectileBody.velocity.x * 0.35,
+          y: Math.max(0, projectileBody.velocity.y * 0.35)
+        });
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity * 0.25);
+      }
     }
 
     if (other.label === 'bronzeGong') {
-      triggerGongRing(spd);
+      triggerGongImpactAndComicDrop(spd);
     }
 
     if (other.label === 'zenMonk') {
-      triggerZenMonkStartle();
+      triggerZenMonkDirectHit();
+    }
+
+    if (other.label === 'mossyBasalt') {
+      shrineCollidedThisRun = true;
+      slowMoStage = 'COLLIDED_FULL';
+      if (activeProjectileType === 'ACORN' && projectileBody.position.x >= ACORN_PROPEL_CUTOFF_X) {
+        Body.setVelocity(projectileBody, { x: projectileBody.velocity.x * 0.35, y: projectileBody.velocity.y * 0.35 });
+        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity * 0.25);
+      }
     }
 
     if (other.label === 'sakuraTree') {
@@ -2155,7 +2441,7 @@ Events.on(engine, 'collisionStart', (event) => {
 // ============================================================================
 // KEYBOARD, BUTTON & CABINET CONTROLS
 // ============================================================================
-const dpadHoldTimers = { left: 0, right: 0 };
+const dpadHoldTimers = { up: 0, down: 0, left: 0, right: 0 };
 
 function pulseCabinetDpad(dir) {
   keys[dir] = true;
@@ -2188,7 +2474,13 @@ window.addEventListener('keydown', (e) => {
     return;
   }
 
-  if (e.key === 'ArrowLeft' || k === 'a') {
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    keys.up = true;
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    keys.down = true;
+  } else if (e.key === 'ArrowLeft' || k === 'a') {
     keys.left = true;
   } else if (e.key === 'ArrowRight' || k === 'd') {
     keys.right = true;
@@ -2217,7 +2509,9 @@ window.addEventListener('keydown', (e) => {
 
 window.addEventListener('keyup', (e) => {
   const k = e.key.toLowerCase();
-  if (e.key === 'ArrowLeft' || k === 'a') keys.left = false;
+  if (e.key === 'ArrowUp') keys.up = false;
+  else if (e.key === 'ArrowDown') keys.down = false;
+  else if (e.key === 'ArrowLeft' || k === 'a') keys.left = false;
   else if (e.key === 'ArrowRight' || k === 'd') keys.right = false;
 });
 
@@ -2243,8 +2537,12 @@ window.addEventListener('message', (event) => {
 
   if (cmd === 'BUTTON_A' || cmd === 'A_BUTTON' || cmd === 'BUTTON_A_PRESS') handleButtonA();
   else if (cmd === 'BUTTON_B' || cmd === 'B_BUTTON' || cmd === 'BUTTON_B_PRESS') handleButtonB();
+  else if (cmd === 'DPAD_UP' || cmd === 'DPAD_UP_PRESS') pulseCabinetDpad('up');
+  else if (cmd === 'DPAD_DOWN' || cmd === 'DPAD_DOWN_PRESS') pulseCabinetDpad('down');
   else if (cmd === 'DPAD_LEFT' || cmd === 'DPAD_LEFT_PRESS') pulseCabinetDpad('left');
   else if (cmd === 'DPAD_RIGHT' || cmd === 'DPAD_RIGHT_PRESS') pulseCabinetDpad('right');
+  else if (cmd === 'DPAD_UP_RELEASE') keys.up = false;
+  else if (cmd === 'DPAD_DOWN_RELEASE') keys.down = false;
   else if (cmd === 'DPAD_LEFT_RELEASE') keys.left = false;
   else if (cmd === 'DPAD_RIGHT_RELEASE') keys.right = false;
 });
@@ -2335,7 +2633,7 @@ document.getElementById('choiceNo').addEventListener('click', () => {
 });
 
 // ============================================================================
-// AMBIENT STEAM, SAKURA PETALS, GONG RINGS & ZEN MONK STARTLE SIMULATION
+// AMBIENT STEAM, SAKURA PETALS, SPARKLES, GONG RINGS, ZEN MONK & ZEN POND
 // ============================================================================
 let steamSpawnAccum = 0;
 
@@ -2372,6 +2670,15 @@ function updateAmbientAndShrineEffects(dt) {
     if (pt.x > 1) pt.x -= 1;
   }
 
+  for (let i = valleySparkles.length - 1; i >= 0; i--) {
+    const sp = valleySparkles[i];
+    sp.normX += sp.vx * dt;
+    sp.normY += sp.vy * dt;
+    sp.phase += dt * 18;
+    sp.life -= dt;
+    if (sp.life <= 0) valleySparkles.splice(i, 1);
+  }
+
   if (bronzeGong) {
     const springForce = -14.0 * bronzeGong.swingAngle;
     bronzeGong.swingVel = (bronzeGong.swingVel + springForce * dt) * Math.pow(0.28, dt);
@@ -2393,29 +2700,43 @@ function updateAmbientAndShrineEffects(dt) {
       if (sw.r >= sw.maxR) zenMonk.shockwaves.splice(i, 1);
     }
 
-    if (zenMonk.startled) {
-      zenMonk.alertTimer += dt;
-
+    if (zenMonk.state === 'AWAKE') {
+      zenMonk.standFrac = Math.min(1.0, zenMonk.standFrac + dt * 1.4);
+      if (zenMonk.standFrac > 0.65) {
+        zenMonk.bowAngle += (0.34 - zenMonk.bowAngle) * Math.min(1, dt * 4.5);
+      }
+    } else if (zenMonk.state === 'ANGRY') {
+      zenMonk.standFrac = Math.min(1.0, zenMonk.standFrac + dt * 6.0);
+      zenMonk.bowAngle = 0;
       zenMonk.kasaVelY += 18.0 * dt;
       zenMonk.kasaOffsetY = Math.min(0, zenMonk.kasaOffsetY + zenMonk.kasaVelY * dt * 12);
       if (zenMonk.kasaOffsetY >= 0 && zenMonk.kasaVelY > 0) {
         zenMonk.kasaOffsetY = 0;
         zenMonk.kasaVelY = 0;
       }
+      zenMonk.headTilt += (-0.28 - zenMonk.headTilt) * Math.min(1, dt * 8.0);
+      zenMonk.kasaAngle = zenMonk.headTilt * 1.15;
+    }
+  }
 
-      const halfDur = TUNING.MONK_ALERT_HOLD_SEC * 0.65;
-      if (zenMonk.alertTimer < halfDur) {
-        zenMonk.headTilt += (-0.42 - zenMonk.headTilt) * Math.min(1, dt * 9.0);
-        zenMonk.kasaAngle = zenMonk.headTilt * 1.15;
-      } else {
-        zenMonk.headTilt += (0 - zenMonk.headTilt) * Math.min(1, dt * 6.5);
-        zenMonk.kasaAngle = zenMonk.headTilt;
-        document.getElementById('hudMonkState').textContent = 'SETTLING';
-        document.getElementById('hudKasaState').textContent = 'ON HEAD';
-      }
-
-      if (zenMonk.alertTimer >= TUNING.MONK_ALERT_HOLD_SEC) {
-        resetRun(false);
+  if (zenPond) {
+    zenPond.dripTimer -= dt;
+    if (zenPond.dripTimer <= 0) {
+      zenPond.dripTimer = 0.65;
+      zenPond.waterDrops.push({
+        x: zenPond.endX - 18,
+        y: zenPond.groundY - 22,
+        vy: 18,
+        life: 0.7
+      });
+    }
+    for (let i = zenPond.waterDrops.length - 1; i >= 0; i--) {
+      const dr = zenPond.waterDrops[i];
+      dr.y += dr.vy * dt;
+      dr.vy += 45 * dt;
+      dr.life -= dt;
+      if (dr.y >= zenPond.groundY || dr.life <= 0) {
+        zenPond.waterDrops.splice(i, 1);
       }
     }
   }
@@ -2425,14 +2746,15 @@ function updateBarnRevealCutscene(dt) {
   cutsceneElapsed += dt;
   updateAmbientAndShrineEffects(dt);
 
-  ChiptuneAudio.updateContinuous({
+  ChiptuneAudio.updateContinuous(dt, {
     isWideShot: true,
     inCutscene: true,
     onGround: false,
     speed: 0,
     airSpeed: 4,
     ashFrac: 0,
-    isKoi: false
+    isKoi: false,
+    nearShrine: false
   });
 
   const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
@@ -2492,20 +2814,55 @@ function updateSimulation(dt) {
 
   if (menuModalOpen) return;
 
+  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
+  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
+  const shrineFrame = getShrineCenteredFrame(pw);
+
   if (
     gamePhase === 'ROLLING' &&
     projectileBody &&
+    !projectileNulled &&
     projectileBody.position.x >= SLOWMO_TRIGGER_X
   ) {
     gamePhase = 'SHRINE_LOCK';
+    slowMoStage = 'APPROACH_33';
     document.getElementById('subHudBar').classList.add('pip-active');
     syncSwappablePipClasses();
   }
 
-  const targetScale =
-    gamePhase === 'SHRINE_LOCK'
-      ? (zenMonk && zenMonk.startled ? TUNING.SLOWMO_SHRINE_SCALE : TUNING.SLOWMO_APPROACH_SCALE)
-      : 1.0;
+  let targetScale = 1.0;
+
+  if (gamePhase === 'SHRINE_LOCK' && projectileBody && !projectileNulled) {
+    const px = projectileBody.position.x;
+
+    if (!bypassedShrineFastForward && !shrineCollidedThisRun && px > ZEN_POND_END_X + 35) {
+      bypassedShrineFastForward = true;
+      slowMoStage = 'BYPASS_FAST_FORWARD';
+      fastForwardTimer = TUNING.FAST_FORWARD_DURATION_SEC;
+    }
+
+    if (slowMoStage === 'BYPASS_FAST_FORWARD') {
+      if (fastForwardTimer > 0) {
+        fastForwardTimer = Math.max(0, fastForwardTimer - dt);
+        targetScale = TUNING.FAST_FORWARD_CATCHUP_SCALE;
+      } else {
+        targetScale = 1.0;
+      }
+    } else if (shrineCollidedThisRun || slowMoStage === 'COLLIDED_FULL') {
+      slowMoStage = 'COLLIDED_FULL';
+      targetScale = 1.0;
+    } else if (px >= MONK_X - 30) {
+      slowMoStage = 'MONK_33';
+      targetScale = TUNING.SLOWMO_MONK_SCALE;
+    } else if (px >= shrineFrame.leftEdge) {
+      slowMoStage = 'TORII_GONG_15';
+      targetScale = TUNING.SLOWMO_TORII_GONG_SCALE;
+    } else {
+      slowMoStage = 'APPROACH_33';
+      targetScale = TUNING.SLOWMO_APPROACH_SCALE;
+    }
+  }
+
   slowMoScale += (targetScale - slowMoScale) * Math.min(1, dt * TUNING.SLOWMO_SMOOTH_RATE);
   simTimeScale = slowMoScale;
   engine.timing.timeScale = slowMoScale;
@@ -2520,20 +2877,16 @@ function updateSimulation(dt) {
   }
 
   if (gamePhase === 'AIM') {
-    oscillatingAngleDeg += angleSweepDir * TUNING.ANGLE_SWEEP_SPEED * dt;
-    if (oscillatingAngleDeg >= TUNING.ANGLE_MAX_DEG) {
-      oscillatingAngleDeg = TUNING.ANGLE_MAX_DEG;
-      angleSweepDir = -1;
-    } else if (oscillatingAngleDeg <= TUNING.ANGLE_MIN_DEG) {
-      oscillatingAngleDeg = TUNING.ANGLE_MIN_DEG;
-      angleSweepDir = 1;
-    }
+    if (keys.up) selectedAngleDeg = Math.min(TUNING.ANGLE_MAX_DEG, selectedAngleDeg + TUNING.ANGLE_RATE_DEG * dt);
+    if (keys.down) selectedAngleDeg = Math.max(TUNING.ANGLE_MIN_DEG, selectedAngleDeg - TUNING.ANGLE_RATE_DEG * dt);
+    if (keys.right) selectedArc = Math.min(TUNING.ARC_MAX, selectedArc + TUNING.ARC_RATE * dt);
+    if (keys.left) selectedArc = Math.max(TUNING.ARC_MIN, selectedArc - TUNING.ARC_RATE * dt);
 
     if (powerTapStep === 1) {
       macaqueRiseFrac = Math.min(1.0, macaqueRiseFrac + dt * 4.5);
       raisingPower = Math.min(1.0, raisingPower + TUNING.POWER_RAISE_SPEED * dt);
       if (raisingPower >= 1.0) {
-        tossProjectileOverCraterRim(1.0, oscillatingAngleDeg);
+        tossProjectileOverCraterRim(1.0);
       }
     } else {
       macaqueRiseFrac = Math.max(0, macaqueRiseFrac - dt * 3.5);
@@ -2545,23 +2898,67 @@ function updateSimulation(dt) {
       if (macaqueFlickTimer === 0) macaqueRiseFrac = 0;
     }
 
-    if (projectileBody && !projectileBody.isStatic) {
+    if (gongDropActive && projectileBody && !projectileNulled) {
+      gongDropVy = Math.min(1.45, gongDropVy + 1.8 * simDt);
+      const nextY = projectileBody.position.y + gongDropVy * simFrameFactor;
+      const floorStopY = getFlatFloorY() - projHalfHeight;
+      if (nextY >= floorStopY) {
+        Body.setPosition(projectileBody, { x: projectileBody.position.x, y: floorStopY });
+        gongDropActive = false;
+        gongDropVy = 0;
+      } else {
+        Body.setPosition(projectileBody, { x: projectileBody.position.x, y: nextY });
+      }
+    }
+
+    if (zenPond && zenPond.inPond && projectileBody && !projectileNulled) {
+      const pondBottomY = zenPond.groundY + zenPond.depth - projHalfHeight - 2;
+      const pondSwimY = zenPond.groundY + zenPond.depth * 0.48;
+
+      if (zenPond.pondMode === 'SINK') {
+        if (projectileBody.position.y < pondBottomY) {
+          Body.setPosition(projectileBody, {
+            x: projectileBody.position.x,
+            y: Math.min(pondBottomY, projectileBody.position.y + 0.65 * simFrameFactor)
+          });
+        }
+      } else if (zenPond.pondMode === 'SWIM') {
+        const minSwimX = zenPond.startX + 18;
+        const maxSwimX = zenPond.endX - 18;
+        let nextX = projectileBody.position.x + zenPond.swimDir * 1.45 * simFrameFactor;
+        if (nextX >= maxSwimX) {
+          nextX = maxSwimX;
+          zenPond.swimDir = -1;
+        } else if (nextX <= minSwimX) {
+          nextX = minSwimX;
+          zenPond.swimDir = 1;
+        }
+        const bobY = pondSwimY + Math.sin(performance.now() * 0.008) * 2.5;
+        Body.setPosition(projectileBody, { x: nextX, y: bobY });
+      }
+    }
+
+    if (projectileBody && !projectileBody.isStatic && !projectileNulled) {
       const bx = projectileBody.position.x;
       const ashFrac = getSlopeFraction(bx);
+      const isAcorn = activeProjectileType === 'ACORN';
+      const acornPropulsionCutoff = isAcorn && (bx >= ACORN_PROPEL_CUTOFF_X || bx >= FLAT_START_X);
 
-      if (keys.right) {
-        Body.setVelocity(projectileBody, {
-          x: projectileBody.velocity.x + TUNING.DOWNHILL_SPIN_ACCEL * 12 * simFrameFactor * 0.04,
-          y: projectileBody.velocity.y
-        });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity + 0.015 * slowMoScale);
-      }
-      if (keys.left) {
-        Body.setVelocity(projectileBody, {
-          x: Math.max(3, projectileBody.velocity.x - TUNING.DOWNHILL_SPIN_ACCEL * 10 * simFrameFactor * 0.03),
-          y: projectileBody.velocity.y
-        });
-        Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity - 0.015 * slowMoScale);
+      if (!acornPropulsionCutoff) {
+        if (keys.right) {
+          Body.setVelocity(projectileBody, {
+            x: projectileBody.velocity.x + TUNING.DOWNHILL_SPIN_ACCEL * 12 * simFrameFactor * 0.04,
+            y: projectileBody.velocity.y
+          });
+          Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity + 0.015 * slowMoScale);
+        }
+        if (keys.left) {
+          Body.setVelocity(projectileBody, {
+            x: Math.max(3, projectileBody.velocity.x - TUNING.DOWNHILL_SPIN_ACCEL * 10 * simFrameFactor * 0.03),
+            y: projectileBody.velocity.y
+          });
+          Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity - 0.015 * slowMoScale);
+        }
       }
 
       if (activeProjectileType === 'KOI') {
@@ -2582,21 +2979,35 @@ function updateSimulation(dt) {
         }
       } else {
         if (onGroundFrames > 0) {
-          const ashDrag = 1 - ashFrac * 0.004 * simFrameFactor;
-          Body.setVelocity(projectileBody, {
-            x: projectileBody.velocity.x * ashDrag,
-            y: projectileBody.velocity.y
-          });
-          const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
-          Body.setAngularVelocity(projectileBody, Math.max(0.06, spd / 16));
+          if (acornPropulsionCutoff) {
+            const zenGroundDamp = Math.pow(0.972, simFrameFactor);
+            Body.setVelocity(projectileBody, {
+              x: projectileBody.velocity.x * zenGroundDamp,
+              y: projectileBody.velocity.y * Math.pow(0.92, simFrameFactor)
+            });
+            Body.setAngularVelocity(projectileBody, projectileBody.angularVelocity * Math.pow(0.94, simFrameFactor));
+            if (Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y) < 0.18) {
+              Body.setVelocity(projectileBody, { x: 0, y: 0 });
+              Body.setAngularVelocity(projectileBody, 0);
+            }
+          } else {
+            const ashDrag = 1 - ashFrac * 0.004 * simFrameFactor;
+            Body.setVelocity(projectileBody, {
+              x: projectileBody.velocity.x * ashDrag,
+              y: projectileBody.velocity.y
+            });
+            const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
+            Body.setAngularVelocity(projectileBody, Math.max(0.06, spd / 12));
+          }
         }
       }
     }
 
     Engine.update(engine, Math.min(dt * 1000, 16.66));
     enforceAntiClippingFloorGuard();
+    checkOffscreenPastBackwall();
 
-    if (projectileBody) {
+    if (projectileBody && !projectileNulled) {
       const dxRolled = Math.max(0, projectileBody.position.x - prevProjX);
       prevProjX = projectileBody.position.x;
 
@@ -2611,15 +3022,37 @@ function updateSimulation(dt) {
       const py = projectileBody.position.y;
       const spd = Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y);
 
-      if (bronzeGong && !bronzeGong.rung) {
-        if (Math.hypot(px - bronzeGong.x, py - bronzeGong.y) <= bronzeGong.radius + projHalfHeight + 8) {
-          triggerGongRing(spd);
+      if (toriiGate && !toriiGate.passedThrough && !toriiGate.blocked) {
+        if (
+          px >= toriiGate.x &&
+          py >= toriiGate.groundY - toriiGate.gapClearance - 4 &&
+          py <= toriiGate.groundY + 6
+        ) {
+          toriiGate.passedThrough = true;
+          document.getElementById('hudToriiStatus').textContent = 'KUGURU!';
+          evaluateMtFujiChecklist();
         }
       }
 
-      if (zenMonk && !zenMonk.startled) {
-        if (Math.hypot(px - zenMonk.x, py - (zenMonk.groundY - 26)) <= projHalfHeight + 24) {
-          triggerZenMonkStartle();
+      if (bronzeGong && !bronzeGong.rung) {
+        if (Math.hypot(px - bronzeGong.x, py - bronzeGong.y) <= bronzeGong.radius + projHalfHeight + 8) {
+          triggerGongImpactAndComicDrop(spd);
+        }
+      }
+
+      if (zenMonk && zenMonk.state !== 'ANGRY' && !gongDropActive) {
+        if (Math.hypot(px - zenMonk.x, py - (zenMonk.groundY - 26)) <= projHalfHeight + 22) {
+          triggerZenMonkDirectHit();
+        }
+      }
+
+      if (zenPond && !zenPond.inPond && !gongDropActive) {
+        if (
+          px >= zenPond.startX + 8 &&
+          px <= zenPond.endX - 8 &&
+          py >= zenPond.groundY - projHalfHeight - 6
+        ) {
+          enterZenPond(activeProjectileType === 'KOI');
         }
       }
 
@@ -2654,9 +3087,7 @@ function updateSimulation(dt) {
     shakeAmount = Math.max(0, shakeAmount - 0.55 * (0.45 + 0.55 * slowMoScale));
   }
 
-  const pw = Math.max(200, Math.floor(window.innerWidth / PIXEL_SCALE));
-  const ph = Math.max(140, Math.floor(window.innerHeight / PIXEL_SCALE));
-
+  // Camera Framing
   if (wideViewMode) {
     const targetWide =
       gamePhase === 'SHRINE_LOCK'
@@ -2667,12 +3098,16 @@ function updateSimulation(dt) {
     mountainCam.zoom += (targetWide.zoom - mountainCam.zoom) * TUNING.CAMERA_LERP_WIDESHOT;
   } else {
     if (gamePhase === 'SHRINE_LOCK') {
-      const targetCenterX = (TORII_X + MONK_X) * 0.5 + 15;
-      const targetCenterY = getFlatFloorY() - 48;
-      mountainCam.x += (targetCenterX - mountainCam.x) * TUNING.CAMERA_LERP_SHRINE;
-      mountainCam.y += (targetCenterY - mountainCam.y) * TUNING.CAMERA_LERP_SHRINE;
-      mountainCam.zoom += (TUNING.ZOOM_SHRINE_LOCK - mountainCam.zoom) * 0.10;
-    } else if (projectileBody) {
+      if (bypassedShrineFastForward && projectileBody && !projectileNulled) {
+        mountainCam.x = Math.min(COURSE_END_X - 180, projectileBody.position.x);
+        mountainCam.y = projectileBody.position.y - 12;
+        mountainCam.zoom = TUNING.ZOOM_SUMMIT;
+      } else {
+        mountainCam.x += (shrineFrame.x - mountainCam.x) * TUNING.CAMERA_LERP_SHRINE;
+        mountainCam.y += (shrineFrame.y - mountainCam.y) * TUNING.CAMERA_LERP_SHRINE;
+        mountainCam.zoom += (shrineFrame.zoom - mountainCam.zoom) * 0.14;
+      }
+    } else if (projectileBody && !projectileNulled) {
       const leadX = gamePhase === 'ROLLING' ? projectileBody.velocity.x * 8 + 18 : 95;
       const leadY = gamePhase === 'ROLLING' ? projectileBody.velocity.y * 3.5 - 6 : -10;
       mountainCam.x += (projectileBody.position.x + leadX - mountainCam.x) * TUNING.CAMERA_LERP_BALL;
@@ -2681,9 +3116,7 @@ function updateSimulation(dt) {
     }
   }
 
-  const spd = projectileBody ? Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y) : 0;
-  document.getElementById('hudSize').textContent =
-    activeProjectileType === 'KOI' ? 'KOI' : 'ACORN';
+  const spd = projectileBody && !projectileNulled ? Math.hypot(projectileBody.velocity.x, projectileBody.velocity.y) : 0;
   document.getElementById('hudSpeed').textContent = `${(spd * 2.35).toFixed(1)} mph`;
   document.getElementById('hudDist').textContent = `${maxSlopeDistMeters} m`;
 
@@ -2691,19 +3124,20 @@ function updateSimulation(dt) {
   const isWideActive = wideViewMode || activeCam.zoom < 0.45;
   const ashFrac = projectileBody ? getSlopeFraction(projectileBody.position.x) : 0;
 
-  ChiptuneAudio.updateContinuous({
+  ChiptuneAudio.updateContinuous(dt, {
     isWideShot: isWideActive,
     inCutscene: false,
-    onGround: onGroundFrames > 0 && gamePhase !== 'AIM',
+    onGround: onGroundFrames > 0 && !projectileNulled && gamePhase !== 'AIM',
     speed: spd,
     airSpeed: spd,
     ashFrac,
-    isKoi: activeProjectileType === 'KOI'
+    isKoi: activeProjectileType === 'KOI',
+    nearShrine: gamePhase === 'SHRINE_LOCK'
   });
 }
 
 // ============================================================================
-// 16/32-BIT SNES RENDERING ENGINE — MT. FUJI DAWN, ONSEN MACAQUE & SHRINE
+// 16/32-BIT SNES RENDERING ENGINE
 // ============================================================================
 function px(g, x, y, w, h, col) {
   g.fillStyle = col;
@@ -2757,6 +3191,20 @@ function drawMtFujiDawnSkyAndParallax(g, w, h, cObj) {
     const mx = ((m * 240 - cObj.x * 0.12) % (w + 260) + (w + 260)) % (w + 260) - 130;
     const my = h * 0.76 + (m % 2) * 10;
     px(g, mx, my, 190, h - my, m % 2 === 0 ? PAL.FOOTHILL_MID : PAL.FOOTHILL_DARK);
+  }
+
+  for (const sp of valleySparkles) {
+    const sx = sp.normX * w;
+    const sy = sp.normY * h;
+    const alpha = Math.max(0, sp.life / sp.maxLife);
+    const twinkle = Math.sin(sp.phase) > 0;
+    const arm = twinkle ? 4 : 2;
+    g.save();
+    g.globalAlpha = alpha;
+    px(g, sx - arm, sy, arm * 2 + 1, 1, PAL.SNOW_HI);
+    px(g, sx, sy - arm, 1, arm * 2 + 1, PAL.SNOW_HI);
+    px(g, sx - 1, sy - 1, 3, 3, sp.color);
+    g.restore();
   }
 }
 
@@ -2903,7 +3351,7 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
   px(g, lipX - 42 * z, topY - 3 * z, 44 * z, 6 * z, PAL.SNOW_HI);
 
   const poolX = lipX - 116 * z;
-  const poolW = 76 * z;
+  const poolW = TUNING.ONSEN_POOL_WIDTH * z;
   const poolY = topY - 1 * z;
   px(g, poolX, poolY, poolW, 12 * z, PAL.ONSEN_WATER_DEEP);
   px(g, poolX + 3 * z, poolY, poolW - 6 * z, 7 * z, PAL.ONSEN_WATER_MID);
@@ -2937,18 +3385,17 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
 
   if (gamePhase === 'AIM' && projectileBody) {
     const isKoi = activeProjectileType === 'KOI';
-    const previewPower = powerTapStep === 1 ? raisingPower : 0.55;
-    const rad = (oscillatingAngleDeg * Math.PI) / 180;
+    const rad = (selectedAngleDeg * Math.PI) / 180;
     const previewSpd =
-      (TUNING.MIN_TOSS_SPEED + previewPower * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
+      (TUNING.MIN_TOSS_SPEED + selectedArc * (TUNING.MAX_TOSS_SPEED - TUNING.MIN_TOSS_SPEED)) *
       (isKoi ? TUNING.KOI_TOSS_MULT : TUNING.ACORN_TOSS_MULT);
-    let vx = Math.cos(rad) * previewSpd * 1.12;
-    let vy = -Math.sin(rad) * previewSpd * 0.90;
+    let vx = Math.cos(rad) * previewSpd * (0.84 + selectedArc * 0.36);
+    let vy = -Math.sin(rad) * previewSpd * 0.85;
     let simX = projectileBody.position.x;
     let simY = projectileBody.position.y;
     const gStep = TUNING.GRAVITY_Y * 0.001 * 16.66 * 16.66;
 
-    for (let step = 1; step <= 24; step++) {
+    for (let step = 1; step <= 27; step++) {
       vy += gStep;
       simX += vx;
       simY += vy;
@@ -2968,6 +3415,63 @@ function drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs) {
     const alpha = Math.max(0.1, (st.life / st.maxLife) * 0.55);
     px(g, sx - ssz * 0.5, sy - ssz * 0.5, ssz, ssz, `rgba(255, 245, 250, ${alpha.toFixed(2)})`);
   }
+}
+
+function drawZenPondBackLayer(g, w, h, cObj, nowMs) {
+  if (!zenPond) return;
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+
+  const pxLeft = (zenPond.startX - cObj.x) * z + cx;
+  const pxRight = (zenPond.endX - cObj.x) * z + cx;
+  const pyTop = (zenPond.groundY - cObj.y) * z + cy;
+  if (pxRight < -80 || pxLeft > w + 80) return;
+
+  const pw = pxRight - pxLeft;
+  const pd = zenPond.depth * z;
+
+  px(g, pxLeft - 4 * z, pyTop, pw + 8 * z, pd + 4 * z, PAL.BASALT_VOID);
+  px(g, pxLeft, pyTop + 2 * z, pw, pd - 2 * z, PAL.ZEN_POND_DEEP);
+  px(g, pxLeft + 2 * z, pyTop + 2 * z, pw - 4 * z, pd * 0.55, PAL.ZEN_POND_MID);
+
+  const waveShift = Math.sin(nowMs * 0.006) * 4 * z;
+  px(g, pxLeft + 6 * z + waveShift, pyTop + 2 * z, pw * 0.35, Math.max(1.5, 2.5 * z), PAL.ZEN_POND_HI);
+  px(g, pxLeft + pw * 0.52 - waveShift, pyTop + 4 * z, pw * 0.30, Math.max(1.5, 2 * z), PAL.ZEN_POND_HI);
+
+  const fx = pxRight - 6 * z;
+  const fy = pyTop;
+  px(g, fx, fy - 28 * z, 5 * z, 28 * z, PAL.BAMBOO_MID);
+  px(g, fx, fy - 28 * z, 2 * z, 28 * z, PAL.BAMBOO_HI);
+  px(g, fx - 0.5 * z, fy - 18 * z, 6 * z, 1.5 * z, PAL.BAMBOO_DARK);
+  px(g, fx - 0.5 * z, fy - 9 * z, 6 * z, 1.5 * z, PAL.BAMBOO_DARK);
+
+  g.save();
+  g.translate(fx + 2 * z, fy - 22 * z);
+  g.rotate(-0.28);
+  px(g, -16 * z, -2 * z, 18 * z, 4 * z, PAL.BAMBOO_HI);
+  px(g, -16 * z, 1 * z, 18 * z, 1.5 * z, PAL.BAMBOO_DARK);
+  g.restore();
+
+  for (const dr of zenPond.waterDrops) {
+    const dx = (dr.x - cObj.x) * z + cx;
+    const dy = (dr.y - cObj.y) * z + cy;
+    px(g, dx - 1.5 * z, dy - 1.5 * z, 3 * z, 4 * z, PAL.ZEN_POND_HI);
+  }
+}
+
+function drawZenPondWaterOverlay(g, w, h, cObj) {
+  if (!zenPond || !zenPond.inPond) return;
+  const z = cObj.zoom;
+  const cx = w * 0.5;
+  const cy = h * 0.46;
+  const pxLeft = (zenPond.startX - cObj.x) * z + cx;
+  const pxRight = (zenPond.endX - cObj.x) * z + cx;
+  const pyTop = (zenPond.groundY - cObj.y) * z + cy;
+  const pw = pxRight - pxLeft;
+  const pd = zenPond.depth * z;
+
+  px(g, pxLeft, pyTop + 2 * z, pw, pd - 2 * z, 'rgba(38, 166, 189, 0.42)');
 }
 
 function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
@@ -3054,33 +3558,42 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
     const zx = (zenMonk.x - cObj.x) * z + cx;
     const zy = (zenMonk.groundY - cObj.y) * z + cy;
     if (zx > -140 && zx < w + 140) {
-      const breathBob = zenMonk.startled ? 0 : Math.sin(nowMs * 0.003) * 1.5 * z;
-      const startleHop = zenMonk.startled && zenMonk.alertTimer < 0.28
-        ? -Math.sin((zenMonk.alertTimer / 0.28) * Math.PI) * 8 * z
-        : 0;
-      const baseY = zy + breathBob + startleHop;
+      const breathBob = zenMonk.state === 'MEDITATE' ? Math.sin(nowMs * 0.003) * 1.5 * z : 0;
+      const standLift = zenMonk.standFrac * 14 * z;
+      const baseY = zy + breathBob;
 
-      px(g, zx - 15 * z, baseY - 10 * z, 30 * z, 10 * z, PAL.SAFFRON_SHADE);
-      px(g, zx - 13 * z, baseY - 12 * z, 26 * z, 8 * z, PAL.SAFFRON_MAIN);
-
-      px(g, zx - 10 * z, baseY - 30 * z, 20 * z, 20 * z, PAL.SAFFRON_MAIN);
-      px(g, zx - 10 * z, baseY - 30 * z, 7 * z, 19 * z, PAL.SAFFRON_HI);
-      px(g, zx - 5 * z, baseY - 21 * z, 10 * z, 5 * z, PAL.SKIN_HI);
+      if (zenMonk.standFrac > 0.25) {
+        px(g, zx - 9 * z, baseY - 16 * z, 18 * z, 16 * z, PAL.SAFFRON_SHADE);
+        px(g, zx - 8 * z, baseY - 16 * z, 7 * z, 16 * z, PAL.SAFFRON_MAIN);
+      } else {
+        px(g, zx - 15 * z, baseY - 10 * z, 30 * z, 10 * z, PAL.SAFFRON_SHADE);
+        px(g, zx - 13 * z, baseY - 12 * z, 26 * z, 8 * z, PAL.SAFFRON_MAIN);
+      }
 
       g.save();
-      g.translate(zx, baseY - 37 * z);
+      g.translate(zx, baseY - 12 * z - standLift * 0.3);
+      g.rotate(-zenMonk.bowAngle);
+
+      px(g, -10 * z, -18 * z - standLift * 0.7, 20 * z, 20 * z, PAL.SAFFRON_MAIN);
+      px(g, -10 * z, -18 * z - standLift * 0.7, 7 * z, 19 * z, PAL.SAFFRON_HI);
+      px(g, -5 * z, -9 * z - standLift * 0.7, 10 * z, 5 * z, PAL.SKIN_HI);
+
+      g.save();
+      g.translate(0, -25 * z - standLift * 0.7);
       g.rotate(zenMonk.headTilt);
       px(g, -7 * z, -7 * z, 14 * z, 14 * z, PAL.SKIN_HI);
       px(g, 2 * z, -7 * z, 5 * z, 14 * z, PAL.SKIN_SHADE);
       g.restore();
 
       g.save();
-      g.translate(zx, baseY - 45 * z + zenMonk.kasaOffsetY * z);
+      g.translate(0, -33 * z - standLift * 0.7 + zenMonk.kasaOffsetY * z);
       g.rotate(zenMonk.kasaAngle);
       px(g, -16 * z, 0, 32 * z, 3.5 * z, PAL.KASA_SHADE);
       px(g, -12 * z, -3 * z, 24 * z, 3.5 * z, PAL.KASA_MAIN);
       px(g, -7 * z, -6 * z, 14 * z, 3.5 * z, PAL.KASA_HI);
       px(g, -3 * z, -8 * z, 6 * z, 2.5 * z, PAL.KASA_HI);
+      g.restore();
+
       g.restore();
 
       for (const sw of zenMonk.shockwaves) {
@@ -3093,14 +3606,16 @@ function drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs) {
         g.restore();
       }
 
-      if (zenMonk.startled) {
-        const alertY = baseY - 68 * z + Math.sin(nowMs * 0.025) * 2 * z;
+      if (zenMonk.state === 'ANGRY') {
+        const alertY = baseY - (68 + zenMonk.standFrac * 12) * z + Math.sin(nowMs * 0.025) * 2 * z;
         px(g, zx - 4 * z, alertY - 14 * z, 8 * z, 18 * z, PAL.BASALT_VOID);
         px(g, zx - 2.5 * z, alertY - 12 * z, 5 * z, 10 * z, PAL.GOLD);
         px(g, zx - 2.5 * z, alertY + 0 * z, 5 * z, 3 * z, PAL.TORII_RED_HI);
       }
     }
   }
+
+  drawZenPondBackLayer(g, w, h, cObj, nowMs);
 }
 
 function drawGiantAcornSprite(g, scale, angle) {
@@ -3109,11 +3624,11 @@ function drawGiantAcornSprite(g, scale, angle) {
   const rx = TUNING.ACORN_RX * scale;
   const ry = TUNING.ACORN_RY * scale;
 
-  const step = Math.max(1.2, Math.round(2 * scale));
+  const step = Math.max(1.0, Math.round(1.5 * scale));
   for (let py = -ry; py <= ry; py += step) {
     const ny = py / ry;
     const span = Math.sqrt(Math.max(0, 1 - ny * ny)) * rx;
-    if (span <= 0.3) continue;
+    if (span <= 0.25) continue;
     px(g, -span, py, span * 2, step, PAL.ACORN_NUT_SHADE);
     const inner = Math.max(0, span - step);
     if (inner > 0) {
@@ -3121,10 +3636,10 @@ function drawGiantAcornSprite(g, scale, angle) {
     }
   }
 
-  px(g, -rx - 2 * scale, -ry * 0.92, rx * 0.85, ry * 1.84, PAL.ACORN_CAP_DARK);
-  px(g, -rx - 1 * scale, -ry * 0.82, rx * 0.68, ry * 0.75, PAL.ACORN_CAP_HI);
-  px(g, -rx + 2 * scale, -ry * 0.2, rx * 0.45, ry * 0.9, PAL.ACORN_CAP_MID);
-  px(g, -rx - 5 * scale, -2 * scale, 4 * scale, 4 * scale, PAL.ACORN_CAP_DARK);
+  px(g, -rx - 1.5 * scale, -ry * 0.92, rx * 0.85, ry * 1.84, PAL.ACORN_CAP_DARK);
+  px(g, -rx - 0.8 * scale, -ry * 0.82, rx * 0.68, ry * 0.75, PAL.ACORN_CAP_HI);
+  px(g, -rx + 1 * scale, -ry * 0.2, rx * 0.45, ry * 0.9, PAL.ACORN_CAP_MID);
+  px(g, -rx - 3 * scale, -1.2 * scale, 2.5 * scale, 2.5 * scale, PAL.ACORN_CAP_DARK);
   g.restore();
 }
 
@@ -3132,7 +3647,7 @@ function drawLiveKoiSprite(g, scale, angle, nowMs) {
   g.save();
   g.rotate(angle);
 
-  const wiggle = Math.sin(nowMs * 0.026) * 3.2 * scale;
+  const wiggle = Math.sin(nowMs * 0.026) * 3.0 * scale;
   const len = TUNING.KOI_LENGTH * scale;
   const h = TUNING.KOI_HEIGHT * scale;
 
@@ -3150,7 +3665,7 @@ function drawLiveKoiSprite(g, scale, angle, nowMs) {
 }
 
 function drawActiveProjectile(g, w, h, cObj, nowMs) {
-  if (!projectileBody) return;
+  if (!projectileBody || projectileNulled) return;
   const z = cObj.zoom;
   const bx = (projectileBody.position.x - cObj.x) * z + w * 0.5;
   const by = (projectileBody.position.y - cObj.y) * z + h * 0.46;
@@ -3159,6 +3674,8 @@ function drawActiveProjectile(g, w, h, cObj, nowMs) {
   g.save();
   g.translate(bx, by);
   if (activeProjectileType === 'KOI') {
+    const dir = zenPond && zenPond.inPond && zenPond.pondMode === 'SWIM' ? zenPond.swimDir : 1;
+    g.scale(dir, 1);
     drawLiveKoiSprite(g, z, projectileBody.angle, nowMs);
   } else {
     drawGiantAcornSprite(g, z, projectileBody.angle);
@@ -3206,6 +3723,7 @@ function renderWorldView(g, w, h, cObj, nowMs, includeParticles = true) {
   drawCraterOnsenAndMacaque(g, w, h, cObj, nowMs);
   drawMtFujiBaseCampShrine(g, w, h, cObj, nowMs);
   drawActiveProjectile(g, w, h, cObj, nowMs);
+  drawZenPondWaterOverlay(g, w, h, cObj);
 
   if (includeParticles) {
     const z = cObj.zoom;
@@ -3236,11 +3754,11 @@ function renderMultiPipMicroViewports(nowMs) {
   }
 
   const targetCoords = {
-    kickedItem: projectileBody ? { x: projectileBody.position.x, y: projectileBody.position.y } : null,
+    kickedItem: projectileBody && !projectileNulled ? { x: projectileBody.position.x, y: projectileBody.position.y } : null,
     torii:      toriiGate ? { x: toriiGate.x, y: toriiGate.groundY - 46 } : null,
     gong:       bronzeGong ? { x: bronzeGong.x, y: bronzeGong.y } : null,
     monk:       zenMonk ? { x: zenMonk.x, y: zenMonk.groundY - 26 } : null,
-    kasa:       zenMonk ? { x: zenMonk.x, y: zenMonk.groundY - 44 + zenMonk.kasaOffsetY } : null
+    pond:       zenPond ? { x: (zenPond.startX + zenPond.endX) * 0.5, y: zenPond.groundY } : null
   };
 
   for (const slot of PIP_SLOTS) {
@@ -3248,6 +3766,14 @@ function renderMultiPipMicroViewports(nowMs) {
     const mw = slot.canvas.width;
     const mh = slot.canvas.height;
     g.clearRect(0, 0, mw, mh);
+
+    if (slot.key === 'kickedItem' && projectileNulled) {
+      px(g, 0, 0, mw, mh, '#140a1f');
+      const twinkle = Math.floor(nowMs / 160) % 2 === 0;
+      px(g, mw * 0.5 - 3, mh * 0.5, 7, 1, twinkle ? '#ffffff' : '#ffb3d1');
+      px(g, mw * 0.5, mh * 0.5 - 3, 1, 7, twinkle ? '#ffffff' : '#ffb3d1');
+      continue;
+    }
 
     const pos = targetCoords[slot.key];
     if (!pos) continue;
@@ -3260,7 +3786,7 @@ function getMainScreenCamera() {
     return mountainCam;
   }
 
-  if (mainViewportTarget === 'kickedItem' && projectileBody) {
+  if (mainViewportTarget === 'kickedItem' && projectileBody && !projectileNulled) {
     return { x: projectileBody.position.x, y: projectileBody.position.y - 14, zoom: 1.05 };
   }
   if (mainViewportTarget === 'torii' && toriiGate) {
@@ -3272,8 +3798,8 @@ function getMainScreenCamera() {
   if (mainViewportTarget === 'monk' && zenMonk) {
     return { x: zenMonk.x, y: zenMonk.groundY - 28, zoom: 1.05 };
   }
-  if (mainViewportTarget === 'kasa' && zenMonk) {
-    return { x: zenMonk.x, y: zenMonk.groundY - 44 + zenMonk.kasaOffsetY, zoom: 1.25 };
+  if (mainViewportTarget === 'pond' && zenPond) {
+    return { x: (zenPond.startX + zenPond.endX) * 0.5, y: zenPond.groundY - 12, zoom: 1.15 };
   }
   return mountainCam;
 }
